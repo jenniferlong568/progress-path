@@ -8,7 +8,15 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
+import { AddDataDialog } from "@/components/AddDataDialog";
+import { Tour } from "@/components/Tour";
+import { useStore } from "@/lib/store";
+import { ROLE_LABELS } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ChevronDown, Goal as GoalIcon, Plus } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -78,11 +86,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "GoalPost — IEP progress tracking for special educators" },
+      { name: "description", content: "Free, accessible IEP goal tracking, progress graphs and report drafts for special education teachers." },
+      { property: "og:title", content: "GoalPost — IEP progress tracking" },
+      { property: "og:description", content: "Free, accessible IEP goal tracking, progress graphs and report drafts for special education teachers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -91,6 +98,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: appCss,
+      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -117,11 +130,74 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const openData = useStore((st) => st.openData);
+  const setTour = useStore((st) => st.setTour);
+  const role = useStore((st) => st.role);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    Promise.resolve(useStore.persist.rehydrate()).then(() => {
+      setHydrated(true);
+      if (!useStore.getState().tourDone) setTour(true);
+    });
+  }, [setTour]);
+
+  const navCls = "rounded-md px-3 py-2 text-base font-medium text-muted-foreground hover:bg-secondary hover:text-foreground";
+  const active = { className: "rounded-md px-3 py-2 text-base font-medium bg-accent text-accent-foreground" };
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:p-3">
+        Skip to main content
+      </a>
+      <header className="no-print sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3">
+          <Link to="/" className="mr-3 flex items-center gap-2 font-display text-xl font-bold text-foreground">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <GoalIcon className="size-5" aria-hidden="true" />
+            </span>
+            GoalPost
+          </Link>
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
+            <Link to="/" className={navCls} activeProps={active} activeOptions={{ exact: true }}>Caseload</Link>
+            {role === "case_manager" && (
+              <Link to="/import" className={navCls} activeProps={active}>Import</Link>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger className={navCls + " inline-flex items-center gap-1"}>
+                Help <ChevronDown className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem asChild><Link to="/help">Help guide</Link></DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setTour(true)}>Restart tour</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Link to="/settings" className={navCls} activeProps={active}>Settings</Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            {role !== "case_manager" && (
+              <span className="rounded-full bg-warning-soft px-3 py-1 text-sm font-medium text-warning">
+                Viewing as: {ROLE_LABELS[role]} (read-only)
+              </span>
+            )}
+            {role === "case_manager" && (
+              <Button onClick={() => openData()} size="lg">
+                <Plus className="size-5" aria-hidden="true" /> Add data
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto max-w-6xl px-4 py-8" data-hydrated={hydrated}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </main>
+      <footer className="no-print mx-auto max-w-6xl px-4 pb-10 pt-4 text-sm text-muted-foreground">
+        All student data is fictional. GoalPost is a free prototype — data is saved only in this browser.
+      </footer>
+      <AddDataDialog />
+      <Tour />
+      <Toaster position="bottom-left" />
     </QueryClientProvider>
   );
 }
