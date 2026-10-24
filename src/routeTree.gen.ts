@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as ImportRouteImport } from './routes/import'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as GoalGoalIdRouteImport } from './routes/goal.$goalId'
+import { Route as ReportReportIdRouteImport } from './routes/report.$reportId'
 import { Route as ShareStudentIdRouteImport } from './routes/share.$studentId'
 import { Route as StudentStudentIdRouteImport } from './routes/student.$studentId'
 import { Route as TrackerGoalIdRouteImport } from './routes/tracker.$goalId'
@@ -27,6 +29,11 @@ const HelpRoute = HelpRouteImport.update({
   path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -35,6 +42,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const GoalGoalIdRoute = GoalGoalIdRouteImport.update({
   id: '/goal/$goalId',
   path: '/goal/$goalId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportReportIdRoute = ReportReportIdRouteImport.update({
+  id: '/report/$reportId',
+  path: '/report/$reportId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShareStudentIdRoute = ShareStudentIdRouteImport.update({
@@ -56,8 +68,10 @@ const TrackerGoalIdRoute = TrackerGoalIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/help': typeof HelpRoute
+  '/import': typeof ImportRoute
   '/settings': typeof SettingsRoute
   '/goal/$goalId': typeof GoalGoalIdRoute
+  '/report/$reportId': typeof ReportReportIdRoute
   '/share/$studentId': typeof ShareStudentIdRoute
   '/student/$studentId': typeof StudentStudentIdRoute
   '/tracker/$goalId': typeof TrackerGoalIdRoute
@@ -65,8 +79,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/help': typeof HelpRoute
+  '/import': typeof ImportRoute
   '/settings': typeof SettingsRoute
   '/goal/$goalId': typeof GoalGoalIdRoute
+  '/report/$reportId': typeof ReportReportIdRoute
   '/share/$studentId': typeof ShareStudentIdRoute
   '/student/$studentId': typeof StudentStudentIdRoute
   '/tracker/$goalId': typeof TrackerGoalIdRoute
@@ -75,8 +91,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/help': typeof HelpRoute
+  '/import': typeof ImportRoute
   '/settings': typeof SettingsRoute
   '/goal/$goalId': typeof GoalGoalIdRoute
+  '/report/$reportId': typeof ReportReportIdRoute
   '/share/$studentId': typeof ShareStudentIdRoute
   '/student/$studentId': typeof StudentStudentIdRoute
   '/tracker/$goalId': typeof TrackerGoalIdRoute
@@ -86,8 +104,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/help'
+    | '/import'
     | '/settings'
     | '/goal/$goalId'
+    | '/report/$reportId'
     | '/share/$studentId'
     | '/student/$studentId'
     | '/tracker/$goalId'
@@ -95,8 +115,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/help'
+    | '/import'
     | '/settings'
     | '/goal/$goalId'
+    | '/report/$reportId'
     | '/share/$studentId'
     | '/student/$studentId'
     | '/tracker/$goalId'
@@ -104,8 +126,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/help'
+    | '/import'
     | '/settings'
     | '/goal/$goalId'
+    | '/report/$reportId'
     | '/share/$studentId'
     | '/student/$studentId'
     | '/tracker/$goalId'
@@ -114,8 +138,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HelpRoute: typeof HelpRoute
+  ImportRoute: typeof ImportRoute
   SettingsRoute: typeof SettingsRoute
   GoalGoalIdRoute: typeof GoalGoalIdRoute
+  ReportReportIdRoute: typeof ReportReportIdRoute
   ShareStudentIdRoute: typeof ShareStudentIdRoute
   StudentStudentIdRoute: typeof StudentStudentIdRoute
   TrackerGoalIdRoute: typeof TrackerGoalIdRoute
@@ -137,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -149,6 +182,13 @@ declare module '@tanstack/react-router' {
       path: '/goal/$goalId'
       fullPath: '/goal/$goalId'
       preLoaderRoute: typeof GoalGoalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$reportId': {
+      id: '/report/$reportId'
+      path: '/report/$reportId'
+      fullPath: '/report/$reportId'
+      preLoaderRoute: typeof ReportReportIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/share/$studentId': {
@@ -178,8 +218,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HelpRoute: HelpRoute,
+  ImportRoute: ImportRoute,
   SettingsRoute: SettingsRoute,
   GoalGoalIdRoute: GoalGoalIdRoute,
+  ReportReportIdRoute: ReportReportIdRoute,
   ShareStudentIdRoute: ShareStudentIdRoute,
   StudentStudentIdRoute: StudentStudentIdRoute,
   TrackerGoalIdRoute: TrackerGoalIdRoute,
