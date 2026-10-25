@@ -159,8 +159,8 @@ export function goalStatement(
     ? `Overall: ${student.initials} has reached ${met} of ${total} steps for this goal and is on track with ${on}.`
     : `${student.initials} has met ${met} of ${total} objectives and is on track in ${on} for this goal.`;
   const extra: string[] = [];
-  if (below) extra.push(`below expected in ${below}`);
-  if (more) extra.push(`more data is needed in ${more}`);
-  if (extra.length) overall += familyFriendly ? ` We are still working on ${below + more}.` : ` Progress is ${extra.join(", and ")}.`;
+  if (below) extra.push(`${below} ${below === 1 ? "is" : "are"} below expected`);
+  if (more) extra.push(`${more} ${more === 1 ? "needs" : "need"} more data`);
+  if (extra.length) overall += familyFriendly ? ` We are still working on ${below + more}.` : ` Of the others, ${extra.join(" and ")}.`;
   return [...lines, overall].join("\n\n");
 }
