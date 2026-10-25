@@ -1,130 +1,166 @@
 import { parseISO } from "date-fns";
-import type { Entry, Goal, Student } from "./types";
+import type { Entry, Goal, Objective, Student } from "./types";
 import { RATING_LABELS } from "./types";
-import { fmtDate } from "./dates";
+import { fmtDate, todayISO } from "./dates";
 
-export type GoalStatus = "on_track" | "needs_data" | "below" | "notes";
+export type Status = "on_track" | "needs_data" | "below" | "met" | "notes";
 
-export const STATUS_LABELS: Record<GoalStatus, string> = {
+export const STATUS_LABELS: Record<Status, string> = {
   on_track: "On track",
   needs_data: "Needs more data",
   below: "Below expected",
+  met: "Goal met",
   notes: "Notes only",
 };
+
+export const STATUS_RULES = [
+  "Only results from the selected reporting period are counted.",
+  "Fewer than 3 results → Needs more data.",
+  "Most recent result at or past the target → Goal met.",
+  "Average of the last 3 results at or above where a straight line from baseline to target says the student should be today → On track.",
+  "Otherwise → Below expected.",
+  "A goal is Goal met when every objective is met; Needs more data if any objective needs data; Below expected if any objective is below; otherwise On track.",
+];
+
+export interface Range {
+  start: string;
+  end: string;
+}
 
 export function sortByDate(entries: Entry[]): Entry[] {
   return [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 
-/**
- * Status rule:
- * - Observation goals → "Notes only".
- * - Fewer than 3 data points → "Needs more data".
- * - Otherwise compare the average of the 3 most recent results with where a straight
- *   line from baseline (baseline date) to target (target date) says the student should be
- *   on the most recent entry's date. Within 10% of the expected gain → "On track".
- */
-export function goalStatus(goal: Goal, entries: Entry[]): GoalStatus {
-  if (goal.method === "observation") return "notes";
-  const vals = sortByDate(entries).filter((e) => e.value != null);
+export function inRange(entries: Entry[], r: Range): Entry[] {
+  return sortByDate(entries.filter((e) => e.date >= r.start && e.date <= r.end));
+}
+
+export function objectiveStatus(o: Objective, entries: Entry[], period: Range, today = todayISO()): Status {
+  const inP = inRange(entries, period);
+  if (o.method === "observation") return inP.length < 3 ? "needs_data" : "notes";
+  const vals = inP.filter((e) => e.value != null);
   if (vals.length < 3) return "needs_data";
-  if (goal.baseline == null || goal.target == null || goal.target === goal.baseline) return "on_track";
+  if (o.baseline == null || o.target == null || o.target === o.baseline) return "on_track";
+  const dir = o.target > o.baseline ? 1 : -1;
+  const last = vals[vals.length - 1].value as number;
+  if ((last - o.target) * dir >= 0) return "met";
   const last3 = vals.slice(-3);
-  const recent = last3.reduce((s, e) => s + (e.value as number), 0) / last3.length;
-  const t0 = parseISO(goal.baselineDate).getTime();
-  const t1 = parseISO(goal.targetDate).getTime();
-  const tNow = parseISO(vals[vals.length - 1].date).getTime();
-  const elapsed = t1 > t0 ? Math.min(1, Math.max(0, (tNow - t0) / (t1 - t0))) : 1;
-  const progress = (recent - goal.baseline) / (goal.target - goal.baseline);
-  return progress >= elapsed - 0.1 ? "on_track" : "below";
+  const avg = last3.reduce((s, e) => s + (e.value as number), 0) / 3;
+  const ref = today < period.end ? today : period.end;
+  const t0 = parseISO(o.baselineDate).getTime();
+  const t1 = parseISO(o.targetDate).getTime();
+  const tr = parseISO(ref).getTime();
+  const frac = t1 > t0 ? Math.min(1, Math.max(0, (tr - t0) / (t1 - t0))) : 1;
+  const expected = o.baseline + (o.target - o.baseline) * frac;
+  return (avg - expected) * dir >= 0 ? "on_track" : "below";
 }
 
-export function formatValue(goal: Goal, e: Entry): string {
-  if (goal.method === "observation") return e.text || "";
-  if (e.value == null) return "—";
-  if (goal.method === "percentage") {
-    const pct = `${Math.round(e.value)}%`;
-    return e.correct != null && e.total ? `${pct} (${e.correct}/${e.total})` : pct;
-  }
-  if (goal.method === "rating") return `${e.value} – ${RATING_LABELS[e.value] ?? ""}`;
-  return String(e.value);
+export function combineStatus(list: Status[]): Status {
+  if (!list.length) return "needs_data";
+  const s = list.filter((x) => x !== "notes");
+  if (!s.length) return "notes";
+  if (s.every((x) => x === "met")) return "met";
+  if (s.includes("needs_data")) return "needs_data";
+  if (s.includes("below")) return "below";
+  return "on_track";
 }
 
-export function formatNumber(goal: Goal, v: number | null | undefined): string {
+export interface ObjectiveView {
+  o: Objective;
+  entries: Entry[];
+  status: Status;
+}
+
+export function goalView(goal: Goal, objectives: Objective[], entries: Entry[], period: Range, today = todayISO()) {
+  const objs: ObjectiveView[] = objectives
+    .filter((o) => o.goalId === goal.id)
+    .map((o) => {
+      const oe = entries.filter((e) => e.objectiveId === o.id);
+      return { o, entries: oe, status: objectiveStatus(o, oe, period, today) };
+    });
+  return { goal, objectives: objs, status: combineStatus(objs.map((x) => x.status)) };
+}
+
+export function fmtNum(o: Objective, v: number | null | undefined): string {
   if (v == null) return "—";
-  if (goal.method === "percentage") return `${Math.round(v)}%`;
-  if (goal.method === "rating") return `${Math.round(v * 10) / 10}`;
+  if (o.method === "percentage") return `${Math.round(v)}%`;
   return `${Math.round(v * 10) / 10}`;
 }
 
-export interface PeriodStats {
-  count: number;
-  first: Entry | null;
-  last: Entry | null;
-  low: number | null;
-  high: number | null;
-  avg: number | null;
+export function withUnit(o: Objective, v: number | null | undefined): string {
+  if (v == null) return "—";
+  const u = o.unit.trim();
+  if (o.method === "percentage") {
+    const r = Math.round(v);
+    return u.startsWith("%") ? `${r}${u}` : `${r}% ${u}`.trim();
+  }
+  if (o.method === "rating") return `${Math.round(v * 10) / 10} on the 1–4 scale`;
+  return `${Math.round(v * 10) / 10} ${u}`.trim();
 }
 
-export function periodStats(entries: Entry[], start: string, end: string): PeriodStats {
-  const inP = sortByDate(entries).filter((e) => e.date >= start && e.date <= end);
+export function formatEntryValue(o: Objective, e: Entry): string {
+  if (o.method === "observation") return e.text || "";
+  if (e.value == null) return "—";
+  switch (o.method) {
+    case "percentage":
+      return e.correct != null && e.total ? `${Math.round(e.value)}% (${e.correct}/${e.total})` : `${Math.round(e.value)}%`;
+    case "frequency":
+      return e.minutes ? `${e.value} times in ${e.minutes} min` : `${e.value} times`;
+    case "duration":
+      return e.outOf ? `${e.value} of ${e.outOf} min` : `${e.value} min`;
+    case "rating":
+      return `${e.value} – ${RATING_LABELS[e.value] ?? ""}`;
+    default:
+      return String(e.value);
+  }
+}
+
+export function isLink(s: string) {
+  return /^https?:\/\/\S+$/i.test(s.trim());
+}
+
+function objectiveLine(o: Objective, entries: Entry[], r: Range, status: Status, initials: string, ff: boolean): string {
+  const inP = inRange(entries, r);
+  const name = ff && o.familyLanguage ? o.familyLanguage : o.description;
+  const label = STATUS_LABELS[status];
+  if (o.method === "observation") {
+    if (!inP.length) return `${name}: No observations were recorded this period. Status: ${label}.`;
+    const last = inP[inP.length - 1];
+    return ff
+      ? `${name}: Teachers wrote down ${inP.length} observations. The latest one (${fmtDate(last.date)}) says: "${last.text}". Status: ${label}.`
+      : `${name}: Observed ${inP.length} times this period. Most recent observation (${fmtDate(last.date)}): "${last.text}". Status: ${label}.`;
+  }
   const vals = inP.filter((e) => e.value != null).map((e) => e.value as number);
-  return {
-    count: inP.length,
-    first: inP[0] ?? null,
-    last: inP[inP.length - 1] ?? null,
-    low: vals.length ? Math.min(...vals) : null,
-    high: vals.length ? Math.max(...vals) : null,
-    avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null,
-  };
+  if (!vals.length)
+    return `${name}: No results were recorded this period (baseline ${fmtNum(o, o.baseline)}, target ${fmtNum(o, o.target)}). Status: ${label}.`;
+  const low = Math.min(...vals), high = Math.max(...vals), last = vals[vals.length - 1];
+  if (ff)
+    return `${name}: We checked this ${vals.length} times. Scores went from ${fmtNum(o, low)} to ${withUnit(o, high)}. The latest score was ${withUnit(o, last)}. ${initials} started at ${fmtNum(o, o.baseline)} and is working toward ${fmtNum(o, o.target)}. Status: ${label}.`;
+  return `${name}: Assessed ${vals.length} times this period. Results ranged from ${fmtNum(o, low)} to ${withUnit(o, high)}. Most recent result: ${withUnit(o, last)} (baseline ${fmtNum(o, o.baseline)}, target ${fmtNum(o, o.target)}). Status: ${label}.`;
 }
 
-/** Template-only summary text, built from recorded data. No interpretation. */
-export function summaryTemplate(
+/** Template-only progress statement for one goal, built from recorded data. */
+export function goalStatement(
   student: Student,
-  goal: Goal,
-  entries: Entry[],
-  start: string,
-  end: string,
+  objs: ObjectiveView[],
+  r: Range,
   familyFriendly = false,
+  today = todayISO(),
 ): string {
-  const first = student.name.split(" ")[0];
-  const s = periodStats(entries, start, end);
-  const range = `${fmtDate(start)} to ${fmtDate(end)}`;
-  if (s.count === 0) {
-    return `No progress data was recorded for this goal between ${range}.`;
-  }
-  if (goal.method === "observation") {
-    return familyFriendly
-      ? `Between ${range}, ${first}'s teachers wrote down ${s.count} observations about this goal. The most recent one (${fmtDate(s.last!.date)}) says: "${s.last!.text}".`
-      : `During this period (${range}), ${first} was observed ${s.count} times on this goal. The most recent observation (${fmtDate(s.last!.date)}) noted: "${s.last!.text}".`;
-  }
-  const f = (v: number | null) => formatNumber(goal, v);
-  if (familyFriendly) {
-    return `Between ${range}, we checked ${first}'s progress on this goal ${s.count} times. Scores went from as low as ${f(s.low)} to as high as ${f(s.high)}. The latest score was ${f(s.last!.value)}. When this goal started, the score was ${f(goal.baseline)}, and the goal is to reach ${f(goal.target)}.`;
-  }
-  return `During this period, ${first} was assessed ${s.count} times on this goal. Results ranged from ${f(s.low)} to ${f(s.high)}, with a most recent result of ${f(s.last!.value)} compared to a baseline of ${f(goal.baseline)} and a target of ${f(goal.target)}.`;
-}
-
-export function toCSV(rows: (string | number | null | undefined)[][]): string {
-  return rows
-    .map((r) =>
-      r
-        .map((c) => {
-          const s = c == null ? "" : String(c);
-          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        })
-        .join(","),
-    )
-    .join("\n");
-}
-
-export function downloadFile(name: string, content: string, type = "text/csv") {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!objs.length) return `No objectives have been added to this goal yet.`;
+  const withStatus = objs.map((x) => ({ ...x, status: objectiveStatus(x.o, x.entries, r, today) }));
+  const lines = withStatus.map((x) => objectiveLine(x.o, x.entries, r, x.status, student.initials, familyFriendly));
+  const met = withStatus.filter((x) => x.status === "met").length;
+  const on = withStatus.filter((x) => x.status === "on_track").length;
+  const below = withStatus.filter((x) => x.status === "below").length;
+  const more = withStatus.filter((x) => x.status === "needs_data").length;
+  const total = withStatus.length;
+  let overall = familyFriendly
+    ? `Overall: ${student.initials} has reached ${met} of ${total} steps for this goal and is on track with ${on}.`
+    : `${student.initials} has met ${met} of ${total} objectives and is on track in ${on} for this goal.`;
+  const extra: string[] = [];
+  if (below) extra.push(`below expected in ${below}`);
+  if (more) extra.push(`more data is needed in ${more}`);
+  if (extra.length) overall += familyFriendly ? ` We are still working on ${below + more}.` : ` Progress is ${extra.join(", and ")}.`;
+  return [...lines, overall].join("\n\n");
 }
