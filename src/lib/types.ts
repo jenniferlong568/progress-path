@@ -1,10 +1,21 @@
-export type Method = "count" | "percentage" | "rating" | "observation";
+export type Method = "count" | "percentage" | "frequency" | "duration" | "rating" | "observation";
 
 export const METHOD_LABELS: Record<Method, string> = {
   count: "Count",
   percentage: "Percentage (correct / total)",
+  frequency: "Frequency (times in an observation)",
+  duration: "Duration (minutes)",
   rating: "Rating scale (1–4)",
   observation: "Observation notes",
+};
+
+export const UNIT_EXAMPLES: Record<Method, string> = {
+  count: "words correct per minute",
+  percentage: "% of trials",
+  frequency: "times per 30-minute observation",
+  duration: "minutes on task",
+  rating: "rating (1–4)",
+  observation: "notes",
 };
 
 export const RATING_LABELS: Record<number, string> = {
@@ -44,12 +55,12 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export interface Student {
   id: string;
-  name: string;
+  /** Two uppercase letters. Students are identified by initials only. */
+  initials: string;
   grade: number;
   iepStart: string;
   iepReview: string;
   caseManager: string;
-  /** Roles (other than case manager) that have been given read-only access. */
   sharedWith: Role[];
 }
 
@@ -58,26 +69,47 @@ export interface Goal {
   studentId: string;
   area: string;
   description: string;
+  familyLanguage?: string;
+}
+
+export interface Objective {
+  id: string;
+  goalId: string;
+  description: string;
   method: Method;
+  unit: string;
   baseline: number | null;
   baselineDate: string;
   target: number | null;
   targetDate: string;
-  /** Plain-language explanation for the family-friendly report. */
-  plainLanguage?: string;
+  familyLanguage?: string;
 }
 
 export interface Entry {
   id: string;
-  goalId: string;
-  date: string; // yyyy-mm-dd
-  value: number | null; // count, % or rating; null for observation
+  objectiveId: string;
+  date: string;
+  /** count, %, times observed, minutes or rating; null for observation notes */
+  value: number | null;
   correct?: number;
   total?: number;
+  /** frequency: observation length in minutes */
+  minutes?: number;
+  /** duration: optional total minutes */
+  outOf?: number;
   text?: string;
   source: Source;
+  description: string;
+  storedAt: string;
   notes: string;
   private?: boolean;
+}
+
+export interface ReportingPeriod {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
 }
 
 export interface ReportSection {
@@ -90,7 +122,8 @@ export interface Report {
   id: string;
   studentId: string;
   title: string;
-  periodLabel: string;
+  /** id of a ReportingPeriod or "custom" */
+  periodId: string;
   start: string;
   end: string;
   goalIds: string[];
