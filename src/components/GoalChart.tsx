@@ -8,10 +8,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Entry, Goal, Source } from "@/lib/types";
+import type { Entry, Objective, Source } from "@/lib/types";
 import { SOURCES } from "@/lib/types";
 import { fmtShort } from "@/lib/dates";
-import { formatNumber, sortByDate } from "@/lib/stats";
+import { fmtNum as formatNumber, sortByDate } from "@/lib/stats";
 
 type Shape = "circle" | "square" | "triangle" | "diamond" | "cross" | "star";
 export const SOURCE_SHAPES: Record<Source, Shape> = {
@@ -90,7 +90,7 @@ export function GoalChart({
   compact = false,
   tableId,
 }: {
-  goal: Goal;
+  goal: Objective;
   entries: Entry[];
   height?: number;
   compact?: boolean;
@@ -103,12 +103,12 @@ export function GoalChart({
   const domain: [number, number] | undefined =
     goal.method === "percentage" ? [0, 100] : goal.method === "rating" ? [0, 4] : undefined;
   const last = data[data.length - 1];
-  const label = `Line graph of ${data.length} results for ${goal.area} goal. Baseline ${formatNumber(goal, goal.baseline)}, target ${formatNumber(goal, goal.target)}${last ? `, most recent result ${formatNumber(goal, last.value)} on ${fmtShort(last.date)}` : ""}.${tableId ? " The same data is listed in the table below." : ""}`;
+  const label = `Line graph of ${data.length} results for objective: ${goal.description} Baseline ${formatNumber(goal, goal.baseline)}, target ${formatNumber(goal, goal.target)}${last ? `, most recent result ${formatNumber(goal, last.value)} on ${fmtShort(last.date)}` : ""}.${tableId ? " The same data is listed in the table below." : ""}`;
 
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-8 text-muted-foreground" style={{ height }}>
-        No results yet. Add progress data to see the graph.
+        No results yet. Add evidence to see the graph.
       </div>
     );
   }
@@ -128,6 +128,7 @@ export function GoalChart({
               axisLine={false}
               width={44}
               tickFormatter={(v) => (goal.method === "percentage" ? `${v}%` : String(v))}
+              label={goal.method === "percentage" || goal.method === "rating" ? undefined : { value: goal.unit, angle: -90, position: "insideLeft", fill: "var(--color-muted-foreground)", fontSize: 12, dy: 60 }}
             />
             {!compact && (
               <Tooltip
@@ -183,7 +184,7 @@ export function GoalChart({
   );
 }
 
-export function Sparkline({ goal, entries }: { goal: Goal; entries: Entry[] }) {
+export function Sparkline({ goal, entries }: { goal: Objective; entries: Entry[] }) {
   const vals = sortByDate(entries).filter((e) => e.value != null).slice(-10);
   if (goal.method === "observation") {
     return <span className="text-sm text-muted-foreground">{entries.length} observations</span>;
