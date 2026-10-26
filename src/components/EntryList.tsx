@@ -8,8 +8,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
-import { formatValue, sortByDate } from "@/lib/stats";
-import { RATING_LABELS, type Entry, type Goal } from "@/lib/types";
+import { formatEntryValue, isLink, sortByDate } from "@/lib/stats";
+import type { Entry, Objective } from "@/lib/types";
 import { SOURCE_SHAPES, Marker } from "./GoalChart";
 
 export function SourceTag({ source }: { source: Entry["source"] }) {
@@ -21,116 +21,85 @@ export function SourceTag({ source }: { source: Entry["source"] }) {
   );
 }
 
-function useDelete() {
-  const del = useStore((s) => s.deleteEntry);
-  const [pending, setPending] = useState<Entry | null>(null);
-  const dialog = (
-    <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this entry?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The {pending && fmtDate(pending.date)} entry will be removed from the table and graph. This can't be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            onClick={() => { if (pending) { del(pending.id); toast.success("Entry deleted"); } setPending(null); }}
-          >
-            Delete entry
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+export function StoredAt({ value }: { value: string }) {
+  if (!value) return <>—</>;
+  return isLink(value) ? (
+    <a href={value} target="_blank" rel="noreferrer" className="break-all font-medium text-primary underline underline-offset-4">
+      Open link
+    </a>
+  ) : (
+    <>{value}</>
   );
-  return { ask: setPending, dialog };
 }
 
-export function EntryTable({ goal, entries, readOnly, id }: { goal: Goal; entries: Entry[]; readOnly?: boolean; id?: string }) {
+export function resultHeading(o: Objective) {
+  switch (o.method) {
+    case "percentage": return `Result (${o.unit || "% correct"})`;
+    case "frequency": return `Times observed (${o.unit})`;
+    case "duration": return `Minutes (${o.unit})`;
+    case "rating": return "Rating (1–4)";
+    case "observation": return "Observation";
+    default: return `Number of ${o.unit}`;
+  }
+}
+
+export function EntryTable({ objective, entries, readOnly, id }: { objective: Objective; entries: Entry[]; readOnly?: boolean; id?: string }) {
   const openData = useStore((s) => s.openData);
-  const { ask, dialog } = useDelete();
+  const del = useStore((s) => s.deleteEntry);
+  const [pending, setPending] = useState<Entry | null>(null);
   const rows = sortByDate(entries).reverse();
-  const resultHead = goal.method === "percentage" ? "Result (% correct)" : goal.method === "rating" ? "Rating (1–4)" : goal.method === "observation" ? "Observation" : "Result (count)";
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card print-plain">
-      <table id={id} className="w-full text-left" tabIndex={-1}>
-        <caption className="sr-only">Progress data for {goal.area} goal, newest first</caption>
-        <thead className="border-b bg-muted/50 text-sm">
+    <div className="overflow-x-auto rounded-xl border bg-card print-plain" data-tour={`table-${objective.id}`}>
+      <table id={id} className="w-full text-left text-sm" tabIndex={-1}>
+        <caption className="sr-only">Evidence for objective: {objective.description}, newest first</caption>
+        <thead className="border-b bg-muted/50">
           <tr>
             <th scope="col" className="p-3">Date</th>
-            {goal.method === "percentage" && <><th scope="col" className="p-3">Correct</th><th scope="col" className="p-3">Total</th></>}
-            <th scope="col" className="p-3">{resultHead}</th>
+            <th scope="col" className="p-3">{resultHeading(objective)}</th>
             <th scope="col" className="p-3">Evidence source</th>
+            <th scope="col" className="p-3">Description of evidence</th>
+            <th scope="col" className="p-3">Where it's stored</th>
             <th scope="col" className="p-3">Notes</th>
-            {!readOnly && <th scope="col" className="p-3 no-print"><span className="sr-only">Actions</span>Actions</th>}
+            {!readOnly && <th scope="col" className="p-3 no-print">Actions</th>}
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 && (
-            <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No entries yet.</td></tr>
-          )}
+          {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No evidence yet.</td></tr>}
           {rows.map((e) => (
             <tr key={e.id} className="border-b align-top last:border-0">
               <td className="whitespace-nowrap p-3">{fmtDate(e.date)}</td>
-              {goal.method === "percentage" && <><td className="p-3">{e.correct ?? "—"}</td><td className="p-3">{e.total ?? "—"}</td></>}
-              <td className="p-3 font-medium">
-                {goal.method === "percentage" ? (e.value != null ? `${Math.round(e.value)}%` : "—")
-                  : goal.method === "rating" ? <>{e.value} <span className="font-normal text-muted-foreground">– {RATING_LABELS[e.value ?? 0]}</span></>
-                  : formatValue(goal, e)}
-              </td>
+              <td className="p-3 font-medium">{formatEntryValue(objective, e)}</td>
               <td className="p-3"><SourceTag source={e.source} /></td>
+              <td className="p-3">{e.description || "—"}</td>
+              <td className="p-3"><StoredAt value={e.storedAt} /></td>
               <td className="p-3 text-muted-foreground">
                 {readOnly && e.private ? <em>Private note hidden</em> : e.notes || "—"}
                 {!readOnly && e.private && e.notes && <span className="ml-2 text-xs font-medium">(private)</span>}
               </td>
               {!readOnly && (
                 <td className="whitespace-nowrap p-3 no-print">
-                  <Button variant="ghost" size="icon" aria-label={`Edit entry from ${fmtDate(e.date)}`} onClick={() => openData({ entryId: e.id })}>
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" aria-label={`Delete entry from ${fmtDate(e.date)}`} onClick={() => ask(e)}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <Button variant="ghost" size="icon" aria-label={`Edit entry from ${fmtDate(e.date)}`} onClick={() => openData({ entryId: e.id })}><Pencil className="size-4" /></Button>
+                  <Button variant="ghost" size="icon" aria-label={`Delete entry from ${fmtDate(e.date)}`} onClick={() => setPending(e)}><Trash2 className="size-4" /></Button>
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
-      {dialog}
+      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this entry?</AlertDialogTitle>
+            <AlertDialogDescription>The {pending && fmtDate(pending.date)} entry will be removed from the table and graph. This can't be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { if (pending) { del(pending.id); toast.success("Entry deleted"); } setPending(null); }}>
+              Delete entry
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
-  );
-}
-
-export function ObservationTimeline({ goal, entries, readOnly }: { goal: Goal; entries: Entry[]; readOnly?: boolean }) {
-  const openData = useStore((s) => s.openData);
-  const { ask, dialog } = useDelete();
-  const rows = sortByDate(entries).reverse();
-  if (!rows.length) return <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No observations yet.</p>;
-  return (
-    <ol className="relative space-y-4 border-l-2 border-border pl-6" aria-label={`Observation timeline for ${goal.area} goal`}>
-      {rows.map((e) => (
-        <li key={e.id} className="relative rounded-xl border bg-card p-4">
-          <span className="absolute -left-[33px] top-5 size-3.5 rounded-full border-2 border-primary bg-card" aria-hidden="true" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold">{fmtDate(e.date)}</p>
-            <div className="flex items-center gap-1">
-              <SourceTag source={e.source} />
-              {!readOnly && (
-                <>
-                  <Button variant="ghost" size="icon" aria-label={`Edit observation from ${fmtDate(e.date)}`} onClick={() => openData({ entryId: e.id })}><Pencil className="size-4" /></Button>
-                  <Button variant="ghost" size="icon" aria-label={`Delete observation from ${fmtDate(e.date)}`} onClick={() => ask(e)}><Trash2 className="size-4" /></Button>
-                </>
-              )}
-            </div>
-          </div>
-          <p className="mt-2">{e.text}</p>
-          {e.notes && (!readOnly || !e.private) && <p className="mt-1 text-sm text-muted-foreground">Note: {e.notes}{e.private && !readOnly ? " (private)" : ""}</p>}
-        </li>
-      ))}
-      {dialog}
-    </ol>
   );
 }
