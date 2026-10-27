@@ -12,4 +12,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Name of the Cloudflare Worker, which sets the public link: progress-path.<account>.workers.dev
+  // nitro accepts `wrangler` here, but the Lovable config's types don't list it yet.
+  // @ts-expect-error -- see above
+  nitro: { cloudflare: { wrangler: { name: "progress-path" } } },
 });

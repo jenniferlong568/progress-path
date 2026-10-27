@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Download, FilePlus2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
-import { useStore, uid } from "@/lib/store";
-import { fmtDate, periodPresets, todayISO } from "@/lib/dates";
-import { downloadFile, formatValue, goalStatus, sortByDate, toCSV } from "@/lib/stats";
-import { METHOD_LABELS, SOURCES } from "@/lib/types";
-import type { Goal } from "@/lib/types";
+import { useCurrentPeriod, useStore } from "@/lib/store";
+import { fmtDate } from "@/lib/dates";
+import { formatEntryValue, goalView, sortByDate } from "@/lib/stats";
+import { SOURCES, type Entry, type Goal, type Objective } from "@/lib/types";
+import { downloadFile, safeName, toCSV } from "@/lib/csv";
+import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -14,14 +15,13 @@ import { GoalForm } from "@/components/GoalForm";
 import { Crumbs } from "@/components/Crumbs";
 import { NativeSelect } from "@/components/Field";
 import { SourceTag } from "@/components/EntryList";
-import { formatNumber } from "@/lib/stats";
 
 export const Route = createFileRoute("/student/$studentId")({
   head: () => ({
     meta: [
-      { title: "Student profile — GoalPost" },
+      { title: "Student profile — Progress Path" },
       { name: "description", content: "IEP goals, progress evidence and reports for one student." },
-      { property: "og:title", content: "Student profile — GoalPost" },
+      { property: "og:title", content: "Student profile — Progress Path" },
       { property: "og:description", content: "IEP goals, progress evidence and reports for one student." },
     ],
   }),
@@ -32,16 +32,19 @@ function StudentPage() {
   const { studentId } = Route.useParams();
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const allGoals = useStore((s) => s.goals);
+  const allObjectives = useStore((s) => s.objectives);
   const allEntries = useStore((s) => s.entries);
   const reports = useStore((s) => s.reports);
   const role = useStore((s) => s.role);
   const openData = useStore((s) => s.openData);
   const saveReport = useStore((s) => s.saveReport);
   const deleteReport = useStore((s) => s.deleteReport);
+  const period = useCurrentPeriod();
   const navigate = useNavigate();
   const [goalForm, setGoalForm] = useState<{ open: boolean; goal?: Goal }>({ open: false });
   const goals = useMemo(() => allGoals.filter((g) => g.studentId === studentId), [allGoals, studentId]);
-  const entries = useMemo(() => allEntries.filter((e) => goals.some((g) => g.id === e.goalId)), [allEntries, goals]);
+  const objectives = useMemo(() => allObjectives.filter((o) => goals.some((g) => g.id === o.goalId)), [allObjectives, goals]);
+  const entries = useMemo(() => allEntries.filter((e) => objectives.some((o) => o.id === e.objectiveId)), [allEntries, objectives]);
   const readOnly = role !== "case_manager";
 
   if (!student || (readOnly && !student.sharedWith.includes(role))) {
@@ -55,33 +58,30 @@ function StudentPage() {
   }
 
   function exportStudent() {
-    const rows = [["Student", "Goal area", "Goal", "Date", "Result", "Evidence source", "Notes"]];
+    const rows: (string | number | null)[][] = [["Student", "Goal area", "Goal", "Objective", "Date", "Result", "Evidence source", "Description", "Where stored", "Notes"]];
     for (const e of sortByDate(entries)) {
-      const g = goals.find((x) => x.id === e.goalId)!;
-      rows.push([student!.name, g.area, g.description, e.date, formatValue(g, e), e.source, e.private && readOnly ? "" : e.notes]);
+      const o = objectives.find((x) => x.id === e.objectiveId)!;
+      const g = goals.find((x) => x.id === o.goalId)!;
+      rows.push([student!.initials, g.area, g.description, o.description, e.date, formatEntryValue(o, e), e.source, e.description, e.storedAt, e.private && readOnly ? "" : e.notes]);
     }
-    downloadFile(`${student!.name.replace(/\W+/g, "_")}_progress.csv`, toCSV(rows));
+    downloadFile(`${safeName(student!.initials)}_progress.csv`, toCSV(rows));
   }
 
   function createReport() {
-    const p = periodPresets()[0];
-    const id = uid("r");
-    saveReport({
-      id, studentId, title: `${p.label} progress summary`, periodLabel: p.label, start: p.start, end: p.end,
-      goalIds: goals.map((g) => g.id), sections: [], familyFriendly: false, status: "draft", updatedAt: todayISO(),
-    });
-    navigate({ to: "/report/$reportId", params: { reportId: id } });
+    const r = newReport(studentId, goals.map((g) => g.id), period);
+    saveReport(r);
+    navigate({ to: "/report/$reportId", params: { reportId: r.id } });
   }
 
   const studentReports = reports.filter((r) => r.studentId === studentId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   return (
     <div>
-      <Crumbs items={[{ label: "Caseload", to: "/" }, { label: student.name }]} />
+      <Crumbs items={[{ label: "Caseload", to: "/" }, { label: student.initials }]} />
       <header className="mb-6 rounded-2xl border bg-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">{student.name}</h1>
+            <h1 className="text-3xl font-bold">{student.initials}</h1>
             <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1 text-sm sm:grid-cols-4">
               <div><dt className="text-muted-foreground">Grade</dt><dd className="font-medium">{student.grade}</dd></div>
               <div><dt className="text-muted-foreground">IEP start</dt><dd className="font-medium">{fmtDate(student.iepStart)}</dd></div>
@@ -96,7 +96,7 @@ function StudentPage() {
                 <Button variant="outline" asChild>
                   <Link to="/share/$studentId" params={{ studentId }}><Share2 className="size-4" aria-hidden="true" /> Share read-only view</Link>
                 </Button>
-                <Button onClick={() => openData({ studentId })}><Plus className="size-4" aria-hidden="true" /> Add data</Button>
+                <Button onClick={() => openData({ studentId })}><Plus className="size-4" aria-hidden="true" /> Add evidence</Button>
               </>
             )}
           </div>
@@ -118,47 +118,38 @@ function StudentPage() {
           )}
           {goals.length === 0 && <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">No goals yet. Add the first goal from the IEP.</p>}
           {goals.map((g) => {
-            const ge = entries.filter((e) => e.goalId === g.id);
-            const last = sortByDate(ge).at(-1);
+            const v = goalView(g, objectives, entries, period);
             return (
               <article key={g.id} className="rounded-2xl border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">{g.area}</span>
-                      <StatusBadge status={goalStatus(g, ge)} />
+                      <StatusBadge status={v.status} />
                     </div>
                     <h2 className="mt-2 text-lg font-semibold">
                       <Link to="/goal/$goalId" params={{ goalId: g.id }} className="underline-offset-4 hover:text-primary hover:underline">
                         {g.description}
                       </Link>
                     </h2>
-                    <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                      <div><dt className="inline text-muted-foreground">Measured by: </dt><dd className="inline">{METHOD_LABELS[g.method]}</dd></div>
-                      {g.method !== "observation" && (
-                        <>
-                          <div><dt className="inline text-muted-foreground">Baseline: </dt><dd className="inline">{formatNumber(g, g.baseline)} ({fmtDate(g.baselineDate)})</dd></div>
-                          <div><dt className="inline text-muted-foreground">Target: </dt><dd className="inline">{formatNumber(g, g.target)} by {fmtDate(g.targetDate)}</dd></div>
-                        </>
-                      )}
-                      <div><dt className="inline text-muted-foreground">Latest: </dt><dd className="inline">{last ? `${g.method === "observation" ? "" : formatValue(g, last) + " on "}${fmtDate(last.date)}` : "No data"}</dd></div>
-                    </dl>
+                    <ul className="mt-3 space-y-2" aria-label="Objectives">
+                      {v.objectives.map(({ o, entries: oe, status }) => (
+                        <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/60 px-3 py-2">
+                          <span className="min-w-0 flex-1 text-sm">{o.description}</span>
+                          <Sparkline goal={o} entries={oe} />
+                          <StatusBadge status={status} />
+                        </li>
+                      ))}
+                      {v.objectives.length === 0 && <li className="text-sm text-muted-foreground">No objectives yet.</li>}
+                    </ul>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <Sparkline goal={g} entries={ge} />
-                    <div className="flex gap-1">
-                      {!readOnly && (
-                        <>
-                          <Button size="sm" variant="ghost" onClick={() => setGoalForm({ open: true, goal: g })} aria-label={`Edit ${g.area} goal`}>
-                            <Pencil className="size-4" aria-hidden="true" /> Edit
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => openData({ goalId: g.id })}>
-                            <Plus className="size-4" aria-hidden="true" /> Add data
-                          </Button>
-                        </>
-                      )}
-                      <Button size="sm" asChild><Link to="/goal/$goalId" params={{ goalId: g.id }}>Open goal</Link></Button>
-                    </div>
+                  <div className="flex gap-1">
+                    {!readOnly && (
+                      <Button size="sm" variant="ghost" onClick={() => setGoalForm({ open: true, goal: g })} aria-label={`Edit ${g.area} goal`}>
+                        <Pencil className="size-4" aria-hidden="true" /> Edit
+                      </Button>
+                    )}
+                    <Button size="sm" asChild><Link to="/goal/$goalId" params={{ goalId: g.id }}>Open goal</Link></Button>
                   </div>
                 </div>
               </article>
@@ -167,20 +158,20 @@ function StudentPage() {
         </TabsContent>
 
         <TabsContent value="evidence" className="mt-6">
-          <EvidenceList goals={goals} entries={entries} readOnly={readOnly} />
+          <EvidenceList goals={goals} objectives={objectives} entries={entries} readOnly={readOnly} />
         </TabsContent>
 
         {!readOnly && (
           <TabsContent value="reports" className="mt-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-accent/50 p-5">
               <div>
-                <h2 className="text-lg font-semibold">Progress summaries</h2>
+                <h2 className="text-lg font-semibold">Progress reports</h2>
                 <p className="text-muted-foreground">Built only from your recorded data. You review and edit every word.</p>
               </div>
-              <Button size="lg" onClick={createReport} disabled={!goals.length}><FilePlus2 className="size-5" aria-hidden="true" /> Create progress summary</Button>
+              <Button size="lg" onClick={createReport} disabled={!goals.length}><FilePlus2 className="size-5" aria-hidden="true" /> Create progress report</Button>
             </div>
             {studentReports.length === 0 ? (
-              <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No summaries yet.</p>
+              <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No reports yet.</p>
             ) : (
               <ul className="divide-y rounded-2xl border bg-card">
                 {studentReports.map((r) => (
@@ -188,10 +179,10 @@ function StudentPage() {
                     <div>
                       <Link to="/report/$reportId" params={{ reportId: r.id }} className="font-semibold text-primary underline-offset-4 hover:underline">{r.title}</Link>
                       <p className="text-sm text-muted-foreground">
-                        {fmtDate(r.start)} – {fmtDate(r.end)} · {r.goalIds.length} goals · {r.status === "draft" ? "Draft" : "Final"} · Updated {fmtDate(r.updatedAt)}
+                        {fmtDate(r.start)} – {fmtDate(r.end)} · {r.goalIds.length} {r.goalIds.length === 1 ? "goal" : "goals"} · {r.status === "draft" ? "Draft" : "Final"} · Updated {fmtDate(r.updatedAt)}
                       </p>
                     </div>
-                    <Button variant="ghost" size="icon" aria-label={`Delete ${r.title}`} onClick={() => confirm("Delete this summary?") && deleteReport(r.id)}>
+                    <Button variant="ghost" size="icon" aria-label={`Delete ${r.title}`} onClick={() => confirm("Delete this report?") && deleteReport(r.id)}>
                       <Trash2 className="size-4" />
                     </Button>
                   </li>
@@ -201,15 +192,22 @@ function StudentPage() {
           </TabsContent>
         )}
       </Tabs>
-      <GoalForm open={goalForm.open} goal={goalForm.goal} studentId={studentId} onClose={() => setGoalForm({ open: false })} />
+      <GoalForm
+        open={goalForm.open}
+        goal={goalForm.goal}
+        studentId={studentId}
+        onClose={() => setGoalForm({ open: false })}
+        onCreated={(id) => navigate({ to: "/goal/$goalId", params: { goalId: id } })}
+      />
     </div>
   );
 }
 
-function EvidenceList({ goals, entries, readOnly }: { goals: Goal[]; entries: ReturnType<typeof useStore.getState>["entries"]; readOnly: boolean }) {
+function EvidenceList({ goals, objectives, entries, readOnly }: { goals: Goal[]; objectives: Objective[]; entries: Entry[]; readOnly: boolean }) {
   const [goalF, setGoalF] = useState("all");
   const [srcF, setSrcF] = useState("all");
-  const rows = sortByDate(entries).reverse().filter((e) => (goalF === "all" || e.goalId === goalF) && (srcF === "all" || e.source === srcF));
+  const goalOf = (e: Entry) => objectives.find((o) => o.id === e.objectiveId)?.goalId;
+  const rows = sortByDate(entries).reverse().filter((e) => (goalF === "all" || goalOf(e) === goalF) && (srcF === "all" || e.source === srcF));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
@@ -231,13 +229,15 @@ function EvidenceList({ goals, entries, readOnly }: { goals: Goal[]; entries: Re
       <p className="text-sm text-muted-foreground" aria-live="polite">{rows.length} entries</p>
       <ul className="divide-y rounded-2xl border bg-card">
         {rows.map((e) => {
-          const g = goals.find((x) => x.id === e.goalId)!;
+          const o = objectives.find((x) => x.id === e.objectiveId)!;
+          const g = goals.find((x) => x.id === o.goalId)!;
           return (
             <li key={e.id} className="grid gap-2 p-4 sm:grid-cols-[8rem_1fr_auto] sm:items-start">
               <span className="font-medium">{fmtDate(e.date)}</span>
               <div>
-                <p><span className="font-semibold">{g.area}:</span> {formatValue(g, e)}</p>
-                {e.notes && (!readOnly || !e.private) && <p className="text-sm text-muted-foreground">{e.notes}</p>}
+                <p><span className="font-semibold">{g.area}:</span> {formatEntryValue(o, e)}</p>
+                <p className="text-sm text-muted-foreground">{o.description}{e.description ? ` · ${e.description}` : ""}</p>
+                {e.notes && (!readOnly || !e.private) && <p className="text-sm text-muted-foreground">Note: {e.notes}</p>}
               </div>
               <SourceTag source={e.source} />
             </li>

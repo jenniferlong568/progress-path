@@ -121,7 +121,7 @@ export function isLink(s: string) {
 
 function objectiveLine(o: Objective, entries: Entry[], r: Range, status: Status, initials: string, ff: boolean): string {
   const inP = inRange(entries, r);
-  const name = ff && o.familyLanguage ? o.familyLanguage : o.description;
+  const name = (ff && o.familyLanguage ? o.familyLanguage : o.description).replace(/\.\s*$/, "");
   const label = STATUS_LABELS[status];
   if (o.method === "observation") {
     if (!inP.length) return `${name}: No observations were recorded this period. Status: ${label}.`;

@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AddDataDialog } from "@/components/AddDataDialog";
 import { Tour } from "@/components/Tour";
+import { UnavailableDialog } from "@/components/Unavailable";
 import { useStore } from "@/lib/store";
 import { ROLE_LABELS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -86,9 +87,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "GoalPost — IEP progress tracking for special educators" },
+      { title: "Progress Path — IEP progress tracking for special educators" },
       { name: "description", content: "Free, accessible IEP goal tracking, progress graphs and report drafts for special education teachers." },
-      { property: "og:title", content: "GoalPost — IEP progress tracking" },
+      { property: "og:title", content: "Progress Path — IEP progress tracking" },
       { property: "og:description", content: "Free, accessible IEP goal tracking, progress graphs and report drafts for special education teachers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -131,16 +132,19 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const openData = useStore((st) => st.openData);
-  const setTour = useStore((st) => st.setTour);
+  const startTour = useStore((st) => st.startTour);
   const role = useStore((st) => st.role);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     Promise.resolve(useStore.persist.rehydrate()).then(() => {
       setHydrated(true);
-      if (!useStore.getState().tourDone) setTour(true);
+      const st = useStore.getState();
+      // A tour interrupted by a reload restores the teacher's own data first.
+      if (st.tourSnapshot) st.restoreTourSnapshot();
+      if (!st.tourDone) startTour();
     });
-  }, [setTour]);
+  }, [startTour]);
 
   const navCls = "rounded-md px-3 py-2 text-base font-medium text-muted-foreground hover:bg-secondary hover:text-foreground";
   const active = { className: "rounded-md px-3 py-2 text-base font-medium bg-accent text-accent-foreground" };
@@ -156,7 +160,7 @@ function RootComponent() {
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <GoalIcon className="size-5" aria-hidden="true" />
             </span>
-            GoalPost
+            Progress Path
           </Link>
           <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
             <Link to="/" className={navCls} activeProps={active} activeOptions={{ exact: true }}>Caseload</Link>
@@ -169,7 +173,7 @@ function RootComponent() {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem asChild><Link to="/help">Help guide</Link></DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setTour(true)}>Restart tour</DropdownMenuItem>
+                <DropdownMenuItem onSelect={startTour}>Restart tour</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Link to="/settings" className={navCls} activeProps={active}>Settings</Link>
@@ -182,7 +186,7 @@ function RootComponent() {
             )}
             {role === "case_manager" && (
               <Button onClick={() => openData()} size="lg">
-                <Plus className="size-5" aria-hidden="true" /> Add data
+                <Plus className="size-5" aria-hidden="true" /> Add evidence
               </Button>
             )}
           </div>
@@ -190,13 +194,15 @@ function RootComponent() {
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-8" data-hydrated={hydrated}>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        {/* All data lives in the browser, so pages wait for it instead of flashing server-side sample data. */}
+        {hydrated ? <Outlet /> : <p className="py-20 text-center text-muted-foreground">Loading…</p>}
       </main>
       <footer className="no-print mx-auto max-w-6xl px-4 pb-10 pt-4 text-sm text-muted-foreground">
-        All student data is fictional. GoalPost is a free prototype — data is saved only in this browser.
+        All student data is fictional. Progress Path is a free prototype — data is saved only in this browser.
       </footer>
       <AddDataDialog />
       <Tour />
+      <UnavailableDialog />
       <Toaster position="bottom-left" />
     </QueryClientProvider>
   );

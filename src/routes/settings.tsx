@@ -1,16 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore, visibleStudents } from "@/lib/store";
 import { ROLE_LABELS, type Role } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — GoalPost" },
-      { name: "description", content: "Switch demo roles and reset GoalPost sample data." },
-      { property: "og:title", content: "Settings — GoalPost" },
-      { property: "og:description", content: "Switch demo roles and reset GoalPost sample data." },
+      { title: "Settings — Progress Path" },
+      { name: "description", content: "Reporting periods, demo roles and sample data for Progress Path." },
+      { property: "og:title", content: "Settings — Progress Path" },
+      { property: "og:description", content: "Reporting periods, demo roles and sample data for Progress Path." },
     ],
   }),
   component: Settings,
@@ -23,8 +26,9 @@ function Settings() {
   const reset = useStore((s) => s.resetDemo);
   const visible = visibleStudents(students, role);
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <h1 className="text-3xl font-bold">Settings</h1>
+      <Periods />
       <section className="rounded-2xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Viewing as</h2>
         <p className="mt-1 text-muted-foreground">Demo only: see what other educators see. Gen ed teachers and service providers only see students shared with them, and can't edit.</p>
@@ -39,7 +43,7 @@ function Settings() {
           ))}
         </fieldset>
         <p className="mt-3 text-sm" aria-live="polite">
-          {visible.length} of {students.length} students visible: {visible.map((s) => s.name).join(", ") || "none"}
+          {visible.length} of {students.length} students visible: {visible.map((s) => s.initials).join(", ") || "none"}
         </p>
       </section>
       <section className="rounded-2xl border bg-card p-6">
@@ -50,5 +54,76 @@ function Settings() {
         </Button>
       </section>
     </div>
+  );
+}
+
+function Periods() {
+  const periods = useStore((s) => s.periods);
+  const currentId = useStore((s) => s.currentPeriodId);
+  const savePeriod = useStore((s) => s.savePeriod);
+  const deletePeriod = useStore((s) => s.deletePeriod);
+  const setCurrent = useStore((s) => s.setCurrentPeriod);
+  const [draft, setDraft] = useState({ name: "", start: "", end: "" });
+  const [err, setErr] = useState("");
+
+  function add() {
+    if (!draft.name.trim() || !draft.start || !draft.end) return setErr("Enter a name, start date and end date.");
+    if (draft.end <= draft.start) return setErr("End date must be after the start date.");
+    setErr("");
+    savePeriod({ name: draft.name.trim(), start: draft.start, end: draft.end });
+    setDraft({ name: "", start: "", end: "" });
+    toast.success("Reporting period added");
+  }
+
+  return (
+    <section className="rounded-2xl border bg-card p-6" data-tour="periods" aria-labelledby="periods-h">
+      <h2 id="periods-h" className="text-xl font-semibold">Reporting periods</h2>
+      <p className="mt-1 text-muted-foreground">Statuses and reports use these dates. The current period is used on the caseload and goal pages.</p>
+      <ul className="mt-4 space-y-3">
+        {periods.map((p) => (
+          <li key={p.id} className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_10rem_10rem_auto]">
+            <div>
+              <label htmlFor={`pn-${p.id}`} className="mb-1 block text-sm font-medium">Name</label>
+              <Input id={`pn-${p.id}`} className="h-10" value={p.name} onChange={(e) => savePeriod({ ...p, name: e.target.value })} />
+            </div>
+            <div>
+              <label htmlFor={`ps-${p.id}`} className="mb-1 block text-sm font-medium">Start</label>
+              <Input id={`ps-${p.id}`} type="date" className="h-10" value={p.start} onChange={(e) => savePeriod({ ...p, start: e.target.value })} />
+            </div>
+            <div>
+              <label htmlFor={`pe-${p.id}`} className="mb-1 block text-sm font-medium">End</label>
+              <Input id={`pe-${p.id}`} type="date" className="h-10" value={p.end} onChange={(e) => savePeriod({ ...p, end: e.target.value })} />
+            </div>
+            <div className="flex items-center gap-1">
+              {p.id === currentId ? (
+                <span className="rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground">Current</span>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => setCurrent(p.id)}>Make current</Button>
+              )}
+              <Button variant="ghost" size="icon" aria-label={`Delete ${p.name}`} disabled={periods.length <= 1}
+                onClick={() => { if (confirm(`Delete ${p.name}?`)) { deletePeriod(p.id); toast.success("Period deleted"); } }}>
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <form className="mt-4 grid items-end gap-3 rounded-lg border border-dashed p-3 sm:grid-cols-[1fr_10rem_10rem_auto]" noValidate onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <div>
+          <label htmlFor="np-name" className="mb-1 block text-sm font-medium">New period name</label>
+          <Input id="np-name" className="h-10" placeholder="e.g. Summer session" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="np-start" className="mb-1 block text-sm font-medium">Start</label>
+          <Input id="np-start" type="date" className="h-10" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="np-end" className="mb-1 block text-sm font-medium">End</label>
+          <Input id="np-end" type="date" className="h-10" value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
+        </div>
+        <Button type="submit"><Plus className="size-4" aria-hidden="true" /> Add</Button>
+      </form>
+      {err && <p className="mt-2 text-sm font-medium text-destructive" role="alert">{err}</p>}
+    </section>
   );
 }

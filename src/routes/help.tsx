@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/help")({
   head: () => ({
     meta: [
-      { title: "Help — GoalPost" },
-      { name: "description", content: "Step-by-step guide to tracking IEP goals and creating progress summaries in GoalPost." },
-      { property: "og:title", content: "Help — GoalPost" },
-      { property: "og:description", content: "Step-by-step guide to tracking IEP goals and creating progress summaries in GoalPost." },
+      { title: "Help — Progress Path" },
+      { name: "description", content: "Step-by-step guide to tracking IEP goals and creating progress summaries in Progress Path." },
+      { property: "og:title", content: "Help — Progress Path" },
+      { property: "og:description", content: "Step-by-step guide to tracking IEP goals and creating progress summaries in Progress Path." },
     ],
   }),
   component: Help,
@@ -18,19 +18,22 @@ export const Route = createFileRoute("/help")({
 const TERMS = [
   ["IEP", "Individualized Education Program — the plan that lists a student's goals and supports."],
   ["Baseline", "Where the student was when the goal started."],
+  ["Goal", "A yearly goal from the IEP, like reading fluently."],
+  ["Objective", "A short-term step toward a goal. Evidence is recorded for each objective."],
   ["Target", "The level the student is working toward by the target date."],
   ["Evidence source", "Where a result came from, like a work sample or a test."],
   ["On track", "The average of the 3 latest results is at or near where a straight line from baseline to target says it should be today."],
-  ["Needs more data", "Fewer than 3 results have been recorded."],
+  ["Needs more data", "Fewer than 3 results have been recorded in the reporting period."],
+  ["Reporting period", "A date range, like Trimester 1, used for statuses and reports. Set them in Settings."],
 ];
 
 function Help() {
-  const setTour = useStore((s) => s.setTour);
+  const startTour = useStore((s) => s.startTour);
   return (
     <div className="max-w-3xl space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl font-bold">Help guide</h1>
-        <Button variant="outline" onClick={() => setTour(true)}>Restart tour</Button>
+        <Button variant="outline" onClick={startTour}>Restart tour</Button>
       </div>
       <ol className="space-y-4">
         {TOUR_STEPS.map((s, i) => (
