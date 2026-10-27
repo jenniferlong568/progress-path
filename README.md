@@ -1,5 +1,7 @@
 # Progress Path
 
+**Live site:** https://progress-path.learning-design-for-all.workers.dev — published automatically by Cloudflare on every push to `main`.
+
 Here is a prompt:
 Build a web app prototype called "GoalPost" (placeholder name — feel free to rename): a free, accessible platform that helps special education teachers organize IEP goals, record progress evidence, see trends, and create progress reports without repeating work.
 
