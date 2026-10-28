@@ -4,7 +4,7 @@ import { ChevronDown, ClipboardPlus, Download, Pencil, Printer, Trash2 } from "l
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
-import { formatEntryValue, sortByDate, withUnit, type Status } from "@/lib/stats";
+import { explainObjective, formatEntryValue, sortByDate, withUnit, type Check } from "@/lib/stats";
 import { METHOD_LABELS, type Entry, type Objective } from "@/lib/types";
 import { downloadFile, safeName, toCSV } from "@/lib/csv";
 import { resultLabel } from "@/lib/measure";
@@ -23,8 +23,8 @@ import { StatusBadge } from "./StatusBadge";
  * One objective. Collapsed, it shows its name, status and latest data point;
  * open, it shows the details, graph, evidence table and actions.
  */
-export function ObjectivePanel({ n, objective: o, entries, status, readOnly, studentInitials, onEdit, defaultOpen = false }: {
-  n: number; objective: Objective; entries: Entry[]; status: Status; readOnly: boolean; studentInitials: string;
+export function ObjectivePanel({ n, objective: o, entries, check, readOnly, studentInitials, onEdit, defaultOpen = false }: {
+  n: number; objective: Objective; entries: Entry[]; check: Check; readOnly: boolean; studentInitials: string;
   onEdit: () => void; defaultOpen?: boolean;
 }) {
   const openData = useStore((s) => s.openData);
@@ -59,7 +59,7 @@ export function ObjectivePanel({ n, objective: o, entries, status, readOnly, stu
               <span className="text-muted-foreground">Latest: </span>
               {latest ? <><span className="font-medium">{formatEntryValue(o, latest)}</span> <span className="text-muted-foreground">· {fmtDate(latest.date)}</span></> : <span className="text-muted-foreground">no data yet</span>}
             </span>
-            <StatusBadge status={status} />
+            <StatusBadge status={check.status} explain={explainObjective(o, check)} />
           </div>
         </div>
 

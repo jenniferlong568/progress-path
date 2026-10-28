@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { LayoutGrid, List, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrentPeriod, useStore, visibleStudents } from "@/lib/store";
-import { goalView, sortByDate, STATUS_LABELS, type Status } from "@/lib/stats";
+import { explainGoal, goalView, sortByDate } from "@/lib/stats";
 import { fmtDate, todayISO, addDaysISO } from "@/lib/dates";
-import { StatusBadge, StatusInfo } from "@/components/StatusBadge";
+import { AtAGlance, StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, NativeSelect } from "@/components/Field";
@@ -71,7 +71,7 @@ function Dashboard() {
         )}
       </div>
 
-      <section data-tour="status-legend" aria-label="Reporting period and status labels" className="mb-6 flex flex-wrap items-end justify-between gap-4 rounded-2xl border bg-card p-4">
+      <div data-tour="status-legend" className="mb-6 space-y-3">
         <div className="w-72">
           <label htmlFor="period" className="mb-1 block text-sm font-medium">Reporting period (used for statuses)</label>
           <NativeSelect id="period" value={period.id} onChange={(e) => setCurrentPeriod(e.target.value)}>
@@ -80,12 +80,8 @@ function Dashboard() {
             ))}
           </NativeSelect>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-muted-foreground">Status labels:</span>
-          {(Object.keys(STATUS_LABELS) as Status[]).filter((s) => s !== "notes").map((s) => <StatusBadge key={s} status={s} />)}
-          <StatusInfo />
-        </div>
-      </section>
+        <AtAGlance statuses={rows.flatMap((r) => r.goals.map((g) => g.status))} noun="goal" periodName={period.name} />
+      </div>
 
       <div className="mb-6 flex flex-wrap items-end gap-3">
         <div className="relative min-w-60 flex-1">
@@ -114,29 +110,32 @@ function Dashboard() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map(({ s, goals, last }) => (
             <li key={s.id}>
-              <Link
-                to="/student/$studentId"
-                params={{ studentId: s.id }}
+              <article
                 data-tour={`student-${s.id}`}
-                className="block h-full rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/50 hover:shadow-md"
+                className="relative h-full rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/50 hover:shadow-md"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-xl font-semibold">{s.initials}</h2>
+                  <h2 className="text-xl font-semibold">
+                    {/* The link covers the whole card; status info buttons sit above it. */}
+                    <Link to="/student/$studentId" params={{ studentId: s.id }} className="after:absolute after:inset-0 after:rounded-2xl">
+                      {s.initials}
+                    </Link>
+                  </h2>
                   <span className="text-sm text-muted-foreground">Grade {s.grade}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {goals.length} active {goals.length === 1 ? "goal" : "goals"} · Last evidence: {last ? fmtDate(last) : "none yet"}
                 </p>
                 <ul className="mt-4 space-y-2" aria-label="Goal statuses">
-                  {goals.map(({ goal, status }) => (
-                    <li key={goal.id} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{goal.area}</span>
-                      <StatusBadge status={status} />
+                  {goals.map((v) => (
+                    <li key={v.goal.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{v.goal.area}</span>
+                      <StatusBadge status={v.status} explain={explainGoal(v)} />
                     </li>
                   ))}
                   {goals.length === 0 && <li className="text-sm text-muted-foreground">No goals yet</li>}
                 </ul>
-              </Link>
+              </article>
             </li>
           ))}
         </ul>
@@ -164,9 +163,9 @@ function Dashboard() {
                   <td className="p-3">{last ? fmtDate(last) : "—"}</td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-2">
-                      {goals.map(({ goal, status }) => (
-                        <span key={goal.id} className="inline-flex items-center gap-1 text-sm">
-                          {goal.area}: <StatusBadge status={status} />
+                      {goals.map((v) => (
+                        <span key={v.goal.id} className="inline-flex items-center gap-1 text-sm">
+                          {v.goal.area}: <StatusBadge status={v.status} explain={explainGoal(v)} />
                         </span>
                       ))}
                     </div>

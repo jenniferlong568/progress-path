@@ -4,7 +4,7 @@ import { Printer, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import { fmtDate, todayISO } from "@/lib/dates";
-import { formatEntryValue, fmtNum, goalStatement, goalView, inRange } from "@/lib/stats";
+import { formatEntryValue, fmtNum, explainGoal, explainObjective, goalStatement, goalView, inRange } from "@/lib/stats";
 import type { Report } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,9 +115,9 @@ function ReportPage() {
               <article key={g.id} className="space-y-4 rounded-2xl border bg-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold">{g.area}: {g.description}</h2>
-                  <StatusBadge status={v.status} />
+                  <StatusBadge status={v.status} explain={explainGoal(v)} />
                 </div>
-                {v.objectives.map(({ o, entries: oe, status }) => {
+                {v.objectives.map(({ o, entries: oe, check }) => {
                   const inP = inRange(oe, range);
                   const vals = inP.map((e) => e.value);
                   const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
@@ -127,7 +127,7 @@ function ReportPage() {
                     <div key={o.id} className="rounded-xl border p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-medium">{o.description}</h3>
-                        <StatusBadge status={status} />
+                        <StatusBadge status={check.status} explain={explainObjective(o, check)} />
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-6">
                         {stats.map(([k, val]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{val}</dd></div>)}

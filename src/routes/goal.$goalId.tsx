@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrentPeriod, useStore } from "@/lib/store";
-import { goalView } from "@/lib/stats";
+import { explainGoal, goalView } from "@/lib/stats";
 import type { Objective } from "@/lib/types";
 import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Crumbs } from "@/components/Crumbs";
 import { ObjectivePanel } from "@/components/ObjectivePanel";
-import { StatusBadge, StatusInfo } from "@/components/StatusBadge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
 
 export const Route = createFileRoute("/goal/$goalId")({
@@ -67,9 +67,8 @@ function GoalPage() {
       <header className="mb-6 rounded-2xl border bg-card p-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">{goal.area}</span>
-          <StatusBadge status={view.status} />
-          <StatusInfo />
-          <span className="text-sm text-muted-foreground">Status for {period.name}</span>
+          <StatusBadge status={view.status} explain={explainGoal(view)} />
+          <span className="text-sm text-muted-foreground">Status for {period.name} · a goal takes the status of its lowest objective</span>
         </div>
         <h1 className="mt-3 text-2xl font-bold">{goal.description}</h1>
         <p className="mt-2 text-muted-foreground">Student {student.initials} · Grade {student.grade} · {view.objectives.length} {view.objectives.length === 1 ? "objective" : "objectives"}</p>
@@ -89,8 +88,8 @@ function GoalPage() {
         {view.objectives.length === 0 && (
           <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">No objectives yet. Add the short-term steps from the IEP.</p>
         )}
-        {view.objectives.map(({ o, entries: oe, status }, i) => (
-          <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} status={status} readOnly={readOnly} defaultOpen
+        {view.objectives.map(({ o, entries: oe, check }, i) => (
+          <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} check={check} readOnly={readOnly} defaultOpen
             studentInitials={student.initials} onEdit={() => setObjForm({ open: true, objective: o })} />
         ))}
       </div>

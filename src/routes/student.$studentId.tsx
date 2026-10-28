@@ -3,13 +3,13 @@ import { useMemo, useState } from "react";
 import { Download, FilePlus2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useCurrentPeriod, useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
-import { formatEntryValue, goalView, sortByDate } from "@/lib/stats";
+import { explainGoal, formatEntryValue, goalView, sortByDate } from "@/lib/stats";
 import { SOURCES, type Entry, type Goal, type Objective } from "@/lib/types";
 import { downloadFile, safeName, toCSV } from "@/lib/csv";
 import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { StatusBadge } from "@/components/StatusBadge";
+import { AtAGlance, StatusBadge } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
 import { ObjectivePanel } from "@/components/ObjectivePanel";
 import { Crumbs } from "@/components/Crumbs";
@@ -104,6 +104,9 @@ function StudentPage() {
         </div>
       </header>
 
+      <div className="mb-6">
+        <AtAGlance statuses={goals.flatMap((g) => goalView(g, objectives, entries, period).objectives.map((x) => x.status))} noun="objective" periodName={period.name} />
+      </div>
       <Tabs defaultValue="goals">
         <TabsList className="h-auto bg-secondary p-1">
           <TabsTrigger value="goals" className="px-4 py-2 text-base">Goals ({goals.length})</TabsTrigger>
@@ -126,7 +129,8 @@ function StudentPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">{g.area}</span>
-                      <StatusBadge status={v.status} />
+                      <StatusBadge status={v.status} explain={explainGoal(v)} />
+                      <span className="text-xs text-muted-foreground">Goal status = its lowest objective</span>
                     </div>
                     <h2 id={`goal-h-${g.id}`} className="mt-2 text-lg font-semibold">
                       <Link to="/goal/$goalId" params={{ goalId: g.id }} className="underline-offset-4 hover:text-primary hover:underline">
@@ -150,8 +154,8 @@ function StudentPage() {
                 </div>
                 <div className="mt-4 space-y-2">
                   <h3 className="text-sm font-semibold text-muted-foreground">Objectives ({v.objectives.length})</h3>
-                  {v.objectives.map(({ o, entries: oe, status }, i) => (
-                    <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} status={status} readOnly={readOnly}
+                  {v.objectives.map(({ o, entries: oe, check }, i) => (
+                    <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} check={check} readOnly={readOnly}
                       studentInitials={student.initials} onEdit={() => setObjForm({ open: true, goalId: g.id, objective: o })} />
                   ))}
                   {v.objectives.length === 0 && <p className="text-sm text-muted-foreground">No objectives yet. Add the short-term steps toward this goal.</p>}
