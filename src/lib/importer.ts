@@ -60,7 +60,7 @@ export function toRecords(rows: string[][], mapping: Mapping): Rec[] {
 
 /* ---------- Names → initials ---------- */
 
-/** True when a student cell holds more than two-letter initials, e.g. "Sam Patel" or "Sam". */
+/** True when a student cell holds more than two-letter initials, e.g. "Firstname Lastname" or a first name alone. */
 export function looksLikeName(s: string): boolean {
   const t = s.trim();
   return !!t && !/^[A-Za-z]{2}$/.test(t) && !/^[A-Za-z]\.?\s*[A-Za-z]\.?$/.test(t) && /[A-Za-z]{2,}/.test(t);
