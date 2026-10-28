@@ -14,7 +14,7 @@ export const TOUR_STEPS = [
   { icon: BarChart3, path: "/goal/s1g1", target: "table-s1g1o1", title: "The new entry appears", body: "We added a sample result for you. It shows in the table and on the graph right away, and the status updates. (Tour data is removed when the tour ends.)", demo: true },
   { icon: Printer, path: "/goal/s1g1", target: "tracker-s1g1o1", title: "Printable tracker", body: "Need paper? “Print tracker” opens a black-and-white data sheet for this objective." },
   { icon: CalendarRange, path: "/settings", target: "periods", title: "Set reporting periods", body: "In Settings, create, rename or delete reporting periods like “Quarter 1”: choose each one's name, start date and end date. Reports and statuses use them." },
-  { icon: FileText, path: "/goal/s1g1", target: "generate-statement", title: "Generate a progress statement", body: "Click “Generate progress statement”. Text is filled in from your data — edit it, add teacher comments, then Save or Print / Save as PDF." },
+  { icon: FileText, path: "/goal/s1g1", target: "generate-statement", title: "Generate a progress statement", body: "Click “Generate progress statement”. It is written for families from your data (switch to the teacher version if you need it). Edit it, save it, then open the printable progress report — in English or Spanish." },
 ];
 
 const AUTO_MS = 18000;
