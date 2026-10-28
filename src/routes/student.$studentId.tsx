@@ -1,11 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Download, FilePlus2, FileText, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { FilePlus2, FileText, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useCurrentPeriod, useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
 import { explainGoal, formatEntryValue, goalView, sortByDate } from "@/lib/stats";
 import { SOURCES, type Entry, type Goal, type Objective } from "@/lib/types";
-import { downloadFile, safeName, toCSV } from "@/lib/csv";
 import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,16 +61,6 @@ function StudentPage() {
     );
   }
 
-  function exportStudent() {
-    const rows: (string | number | null)[][] = [["Student", "Goal area", "Goal", "Objective", "Date", "Result", "Evidence source", "Description", "Where stored", "Notes"]];
-    for (const e of sortByDate(entries)) {
-      const o = objectives.find((x) => x.id === e.objectiveId)!;
-      const g = goals.find((x) => x.id === o.goalId)!;
-      rows.push([student!.initials, g.area, g.description, o.description, e.date, formatEntryValue(o, e), e.source, e.description, e.storedAt, e.private && readOnly ? "" : e.notes]);
-    }
-    downloadFile(`${safeName(student!.initials)}_progress.csv`, toCSV(rows));
-  }
-
   function createReport() {
     const r = newReport(studentId, goals.map((g) => g.id), period);
     saveReport(r);
@@ -96,7 +85,6 @@ function StudentPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {!readOnly && <Button variant="ghost" onClick={() => setEditingStudent(true)}><Pencil className="size-4" aria-hidden="true" /> Edit student</Button>}
-            <Button variant="outline" onClick={exportStudent}><Download className="size-4" aria-hidden="true" /> Export CSV</Button>
             {!readOnly && (
               <>
                 <Button variant="outline" asChild>

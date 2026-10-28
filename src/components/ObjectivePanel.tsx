@@ -1,13 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronDown, ClipboardPlus, Download, Pencil, Printer, Trash2 } from "lucide-react";
+import { ChevronDown, ClipboardPlus, Pencil, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
 import { explainObjective, formatEntryValue, sortByDate, withUnit, type Check } from "@/lib/stats";
 import { METHOD_LABELS, type Entry, type Objective } from "@/lib/types";
-import { downloadFile, safeName, toCSV } from "@/lib/csv";
-import { resultLabel } from "@/lib/measure";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -33,14 +31,6 @@ export function ObjectivePanel({ n, objective: o, entries, check, readOnly, stud
   const [deleting, setDeleting] = useState(false);
   const tableId = `table-${o.id}`;
   const latest = sortByDate(entries).at(-1);
-
-  function exportCSV() {
-    const head = ["Date", resultLabel(o), "Correct responses", "Total trials", "Evidence source", "Description", "Where stored", "Notes"];
-    const rows = sortByDate(entries).map((e) => [
-      e.date, Math.round(e.value * 10) / 10, e.correct, e.total, e.source, e.description, e.storedAt, e.notes,
-    ]);
-    downloadFile(`${safeName(studentInitials)}_objective_${n}.csv`, toCSV([head, ...rows]));
-  }
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} asChild>
@@ -79,7 +69,6 @@ export function ObjectivePanel({ n, objective: o, entries, check, readOnly, stud
               <Button variant="outline" asChild data-tour={`tracker-${o.id}`}>
                 <Link to="/tracker/$objectiveId" params={{ objectiveId: o.id }}><Printer className="size-4" aria-hidden="true" /> Print tracker</Link>
               </Button>
-              <Button variant="outline" onClick={exportCSV}><Download className="size-4" aria-hidden="true" /> Export CSV</Button>
               {!readOnly && (
                 <>
                   <Button variant="ghost" size="icon" aria-label={`Edit objective ${n}`} onClick={onEdit}><Pencil className="size-4" /></Button>

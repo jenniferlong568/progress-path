@@ -9,8 +9,8 @@ export function UnavailableDialog() {
     <Dialog open={open} onOpenChange={set}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Function not available at this time.</DialogTitle>
-          <DialogDescription>This part of Progress Path isn't ready in the prototype yet.</DialogDescription>
+          <DialogTitle>This function is not available at this time.</DialogTitle>
+          <DialogDescription>You can upload a .csv or .xlsx file instead.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button onClick={() => set(false)}>Close</Button>
