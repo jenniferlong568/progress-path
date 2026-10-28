@@ -6,14 +6,14 @@ import { useStore } from "@/lib/store";
 import { todayISO } from "@/lib/dates";
 
 export const TOUR_STEPS = [
-  { icon: LayoutGrid, path: "/", target: "status-legend", title: "Your caseload and status labels", body: "Every student is a card. Each goal shows a status in words and an icon: On track, Needs more data, Below expected, or Goal met. Pick the reporting period here — statuses use it." },
+  { icon: LayoutGrid, path: "/", target: "status-legend", title: "Your caseload at a glance", body: "Pick the reporting period here — statuses use it. “At a glance” counts goals by status: On track, Slightly below, Critically below, Needs more data and Goal met. Each status has an ⓘ button that explains how it was calculated." },
   { icon: UserRound, path: "/", target: "student-s1", title: "Open student JM", body: "Students are shown by initials only. Click a card to open the student's profile." },
   { icon: Target, path: "/goal/s1g1", target: "objective-cards", title: "A goal and its objectives", body: "Each goal has short-term objectives. Each objective card shows its own status and a mini graph. The goal's overall status is at the top." },
   { icon: ListPlus, path: "/goal/s1g1", target: "add-objective", title: "Add an objective", body: "Click “+ Add objective” to add a step: description, measurement type, unit, baseline and target." },
   { icon: ClipboardPlus, path: "/goal/s1g1", target: "add-evidence-s1g1o1", title: "Add evidence to an objective", body: "Click “Add evidence”. The fields match what is measured: “correct out of trials” asks for correct responses and total trials and calculates the percent; “words per minute” asks for words per minute; a rubric asks for a score from 1 to 4. Every entry also has a description and where it's stored (a link or a note)." },
   { icon: BarChart3, path: "/goal/s1g1", target: "table-s1g1o1", title: "The new entry appears", body: "We added a sample result for you. It shows in the table and on the graph right away, and the status updates. (Tour data is removed when the tour ends.)", demo: true },
   { icon: Printer, path: "/goal/s1g1", target: "tracker-s1g1o1", title: "Printable tracker", body: "Need paper? “Print tracker” opens a black-and-white data sheet for this objective." },
-  { icon: CalendarRange, path: "/settings", target: "periods", title: "Set reporting periods", body: "In Settings, create, rename or delete reporting periods like “Trimester 1”. Reports and statuses use them." },
+  { icon: CalendarRange, path: "/settings", target: "periods", title: "Set reporting periods", body: "In Settings, create, rename or delete reporting periods like “Quarter 1”: choose each one's name, start date and end date. Reports and statuses use them." },
   { icon: FileText, path: "/goal/s1g1", target: "generate-statement", title: "Generate a progress statement", body: "Click “Generate progress statement”. Text is filled in from your data — edit it, add teacher comments, then Save or Print / Save as PDF." },
 ];
 

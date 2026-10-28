@@ -22,15 +22,21 @@ export function fmtShort(iso: string): string {
   return isValid(d) ? format(d, "MMM d") : iso;
 }
 
-/** Example reporting periods for the current school year (starts in August). */
+/** Default reporting periods: four quarters of the current school year (starts in August). */
 export function defaultPeriods(ref = new Date()): ReportingPeriod[] {
   const y = ref.getMonth() >= 7 ? ref.getFullYear() : ref.getFullYear() - 1;
   const n = y + 1;
   return [
-    { id: "p1", name: "Trimester 1", start: `${y}-08-15`, end: `${y}-11-20` },
-    { id: "p2", name: "Trimester 2", start: `${y}-11-21`, end: `${n}-03-01` },
-    { id: "p3", name: "Trimester 3", start: `${n}-03-02`, end: `${n}-06-15` },
+    { id: "q1", name: "Quarter 1", start: `${y}-08-15`, end: `${y}-10-31` },
+    { id: "q2", name: "Quarter 2", start: `${y}-11-01`, end: `${n}-01-23` },
+    { id: "q3", name: "Quarter 3", start: `${n}-01-24`, end: `${n}-04-03` },
+    { id: "q4", name: "Quarter 4", start: `${n}-04-04`, end: `${n}-06-15` },
   ];
+}
+
+/** True when these are the old built-in trimester defaults, which are replaced by quarters. */
+export function isOldTrimesterDefault(periods: ReportingPeriod[]): boolean {
+  return periods.length === 3 && periods.every((p, i) => p.id === `p${i + 1}` && p.name === `Trimester ${i + 1}`);
 }
 
 export function periodForDate(periods: ReportingPeriod[], iso = todayISO()): ReportingPeriod | undefined {

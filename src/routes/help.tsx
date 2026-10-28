@@ -24,7 +24,7 @@ const TERMS = [
   ["Evidence source", "Where a result came from, like a work sample or a test."],
   ["On track", "The average of the 3 latest results is at or near where a straight line from baseline to target says it should be today."],
   ["Needs more data", "Fewer than 3 results have been recorded in the reporting period."],
-  ["Reporting period", "A date range, like Trimester 1, used for statuses and reports. Set them in Settings."],
+  ["Reporting period", "A date range, like Quarter 1, used for statuses and reports. Set the name, start and end dates in Settings."],
 ];
 
 function Help() {

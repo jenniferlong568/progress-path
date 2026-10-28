@@ -1,15 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { LayoutGrid, List, Search, UserPlus } from "lucide-react";
-import { toast } from "sonner";
 import { useCurrentPeriod, useStore, visibleStudents } from "@/lib/store";
 import { explainGoal, goalView, sortByDate } from "@/lib/stats";
-import { fmtDate, todayISO, addDaysISO } from "@/lib/dates";
+import { fmtDate } from "@/lib/dates";
 import { AtAGlance, StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, NativeSelect } from "@/components/Field";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/Field";
+import { StudentForm } from "@/components/StudentForm";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export const Route = createFileRoute("/")({
@@ -177,71 +176,11 @@ function Dashboard() {
         </div>
       )}
 
-      <AddStudentDialog
+      <StudentForm
         open={adding}
         onClose={() => setAdding(false)}
         onCreated={(id) => navigate({ to: "/student/$studentId", params: { studentId: id } })}
       />
     </div>
-  );
-}
-
-function AddStudentDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
-  const addStudent = useStore((s) => s.addStudent);
-  const [initials, setInitials] = useState("");
-  const [grade, setGrade] = useState("3");
-  const [start, setStart] = useState(todayISO());
-  const [review, setReview] = useState(addDaysISO(todayISO(), 365));
-  const [err, setErr] = useState<Record<string, string>>({});
-
-  function submit() {
-    const e: Record<string, string> = {};
-    const ini = initials.trim().toUpperCase();
-    if (!/^[A-Z]{2}$/.test(ini)) e.initials = "Enter exactly two letters, e.g. SP.";
-    if (!start) e.start = "Enter the IEP start date.";
-    if (!review) e.review = "Enter the IEP review date.";
-    else if (start && review <= start) e.review = "Review date must be after the start date.";
-    setErr(e);
-    if (Object.keys(e).length) return;
-    const id = addStudent({ initials: ini, grade: Number(grade), iepStart: start, iepReview: review, caseManager: "Ms. Rivera", sharedWith: [] });
-    toast.success(`${ini} added to your caseload`);
-    setInitials("");
-    onClose();
-    onCreated(id);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="text-xl">Add student</DialogTitle>
-          <DialogDescription>Students are shown by initials only, to protect privacy. You can add goals next.</DialogDescription>
-        </DialogHeader>
-        <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <Field id="st-initials" label="Initials *" error={err.initials}>
-            <Input id="st-initials" maxLength={2} className="h-11 text-base uppercase" value={initials} onChange={(e) => setInitials(e.target.value)} aria-invalid={!!err.initials} placeholder="e.g. SP" />
-          </Field>
-          <Field id="st-grade" label="Grade *">
-            <NativeSelect id="st-grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
-              {["K", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
-                <option key={g} value={g === "K" ? 0 : g}>{g === "K" ? "Kindergarten" : `Grade ${g}`}</option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="st-start" label="IEP start date *" error={err.start}>
-              <Input id="st-start" type="date" className="h-11 text-base" value={start} onChange={(e) => setStart(e.target.value)} />
-            </Field>
-            <Field id="st-review" label="IEP review date *" error={err.review}>
-              <Input id="st-review" type="date" className="h-11 text-base" value={review} onChange={(e) => setReview(e.target.value)} aria-invalid={!!err.review} />
-            </Field>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit">Add student</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

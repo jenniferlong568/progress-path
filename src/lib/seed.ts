@@ -1,25 +1,27 @@
+/**
+ * Fictional demo caseload. Students are identified by initials only.
+ *
+ * Each objective is given the status it should show in the current reporting period, and its
+ * evidence is generated to produce that status under the real rules in stats.ts, so the
+ * demo always shows On track, Slightly below, Critically below, Needs more data and Goal met.
+ */
 import type { Entry, Goal, Method, Objective, Report, ReportingPeriod, Role, Source, Student } from "./types";
-import { SOURCES } from "./types";
-import { addDaysISO, defaultPeriods, todayISO } from "./dates";
+import { DEFAULT_UNITS } from "./types";
+import { addDaysISO, defaultPeriods, periodForDate, todayISO } from "./dates";
+import { checkObjective, type Status } from "./stats";
+import { parseISO } from "date-fns";
 
-function rng(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-}
-
-type Trend = "up" | "flat" | "mixed" | "met";
 interface ObjSpec {
   description: string;
   method: Method;
-  unit: string;
+  unit?: string;
   baseline: number;
   target: number;
-  trend: Trend;
+  /** The status this objective should show in the current reporting period. */
+  shows: Status;
   family: string;
   evidence: string[];
+  source: Source;
 }
 interface GoalSpec {
   area: string;
@@ -28,77 +30,162 @@ interface GoalSpec {
   objectives: ObjSpec[];
 }
 
-const READ: GoalSpec = {
-  area: "Reading",
-  description: "Will read grade-level text fluently and answer comprehension questions.",
-  family: "Reading smoothly and understanding what was read.",
-  objectives: [
-    { description: "Will read a grade-level passage at 70 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 52, target: 70, trend: "up", family: "Reading out loud smoothly — about 70 correct words in one minute.", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"] },
-    { description: "Will answer literal comprehension questions with 80% accuracy.", method: "trials", unit: "% correct", baseline: 50, target: 80, trend: "mixed", family: "Answering questions about a story, getting 8 out of 10 right.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"] },
-  ],
-};
-const MATH: GoalSpec = {
-  area: "Math",
-  description: "Will solve two-step word problems with 80% accuracy.",
-  family: "Solving math story problems that take two steps.",
-  objectives: [
-    { description: "Will identify the operations needed in a word problem.", method: "trials", unit: "% correct", baseline: 40, target: 80, trend: "up", family: "Figuring out whether to add, subtract, multiply or divide.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"] },
-    { description: "Will solve two-step word problems correctly.", method: "trials", unit: "% correct", baseline: 30, target: 80, trend: "flat", family: "Getting the final answer right on two-step problems.", evidence: ["10-problem practice set", "Unit quiz section B", "Small-group check"] },
-    { description: "Will show work using a visual model.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 3, trend: "met", family: "Drawing a picture or model to show thinking.", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"] },
-  ],
-};
-const BEH: GoalSpec = {
-  area: "Behavior",
-  description: "Will remain on task during independent work.",
-  family: "Staying focused on work when working alone.",
-  objectives: [
-    { description: "Will stay on task during independent work for 15 minutes.", method: "duration", unit: "minutes on task", baseline: 4, target: 15, trend: "up", family: "Working on their own for 15 minutes.", evidence: ["Timed independent work block", "Interval check during seatwork"] },
-    { description: "Will need 2 or fewer adult prompts during a 30-minute work block.", method: "frequency", unit: "prompts per 30-minute block", baseline: 8, target: 2, trend: "mixed", family: "Needing fewer reminders from adults.", evidence: ["Tally sheet during work block", "Aide prompt log"] },
-  ],
-};
-const COMM: GoalSpec = {
-  area: "Communication",
-  description: "Will initiate interactions with peers during unstructured time.",
-  family: "Starting conversations and games with classmates.",
-  objectives: [
-    { description: "Will start a peer interaction during recess.", method: "frequency", unit: "interactions per recess", baseline: 0, target: 3, trend: "up", family: "Starting a game or talk with a classmate at recess.", evidence: ["Recess observation", "Lunch observation"] },
-    { description: "Will join a group activity when invited.", method: "frequency", unit: "times joined per week", baseline: 0, target: 4, trend: "up", family: "Joining in when friends invite them.", evidence: ["Recess observation", "Free-choice time"] },
-  ],
-};
-const WRITE: GoalSpec = {
-  area: "Writing",
-  description: "Will write a paragraph with a topic sentence and 3 supporting details.",
-  family: "Writing a paragraph with a main idea and three details.",
-  objectives: [
-    { description: "Will write a clear topic sentence.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 4, trend: "up", family: "Starting with a sentence that tells the main idea.", evidence: ["Journal entry", "Paragraph writing prompt"] },
-    { description: "Will include supporting details in a paragraph.", method: "number", unit: "supporting details per paragraph", baseline: 0, target: 3, trend: "flat", family: "Adding details that back up the main idea.", evidence: ["Paragraph writing prompt", "Science response"] },
-  ],
-};
-const SOC: GoalSpec = {
-  area: "Social skills",
-  description: "Will use a coping strategy when frustrated.",
-  family: "Using a calm-down strategy when upset.",
-  objectives: [
-    { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", baseline: 1, target: 4, trend: "mixed", family: "Using deep breaths or a break card when upset.", evidence: ["Weekly check-in chart", "Counselor log"] },
-    { description: "Will return to the task within 5 minutes after calming.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 3, trend: "up", family: "Getting back to work after calming down.", evidence: ["Classroom observation", "Break log"] },
-  ],
-};
-
-const STUDENTS: { initials: string; grade: number; goals: GoalSpec[]; shared: Role[] }[] = [
-  { initials: "JM", grade: 3, goals: [READ, MATH, COMM], shared: ["gen_ed", "service_provider"] },
-  { initials: "AK", grade: 5, goals: [MATH, BEH, WRITE], shared: ["gen_ed"] },
-  { initials: "DT", grade: 2, goals: [READ, COMM], shared: ["service_provider"] },
-  { initials: "PS", grade: 7, goals: [READ, SOC, BEH], shared: ["gen_ed"] },
-  { initials: "EW", grade: 4, goals: [WRITE, MATH], shared: [] },
-  { initials: "RL", grade: 8, goals: [SOC, COMM], shared: ["service_provider"] },
+const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSpec[] }[] = [
+  {
+    initials: "JM", grade: 3, shared: ["gen_ed", "service_provider"],
+    goals: [
+      {
+        area: "Reading", description: "Will read grade-level text fluently and answer comprehension questions.",
+        family: "Reading smoothly and understanding what was read.",
+        objectives: [
+          { description: "Will read a grade-level passage at 70 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 52, target: 70, shows: "on_track", family: "Reading out loud smoothly — about 70 correct words in one minute.", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"], source: "Curriculum-based measure" },
+          { description: "Will answer literal comprehension questions correctly.", method: "trials", baseline: 50, target: 80, shows: "on_track", family: "Answering questions about a story, getting 8 out of 10 right.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"], source: "Work sample" },
+        ],
+      },
+      {
+        area: "Math", description: "Will solve two-step word problems with 80% accuracy.",
+        family: "Solving math story problems that take two steps.",
+        objectives: [
+          { description: "Will identify the operations needed in a word problem.", method: "trials", baseline: 40, target: 80, shows: "met", family: "Figuring out whether to add, subtract, multiply or divide.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"], source: "Classroom assessment" },
+          { description: "Will show work using a visual model.", method: "accuracy", unit: "% of problems with a model", baseline: 20, target: 80, shows: "on_track", family: "Drawing a picture or model to show thinking.", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"], source: "Work sample" },
+        ],
+      },
+    ],
+  },
+  {
+    initials: "AK", grade: 5, shared: ["gen_ed"],
+    goals: [
+      {
+        area: "Math", description: "Will solve multi-step math problems accurately.",
+        family: "Solving math problems with more than one step.",
+        objectives: [
+          { description: "Will set up equations for word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Writing the right number sentence for a story problem.", evidence: ["10-problem practice set", "Small-group check"], source: "Work sample" },
+          { description: "Will compute multi-digit multiplication accurately.", method: "accuracy", baseline: 45, target: 90, shows: "slightly_below", family: "Getting big multiplication problems right.", evidence: ["Timed fact practice", "Unit quiz section B"], source: "Classroom assessment" },
+          { description: "Will check answers using estimation.", method: "trials", baseline: 20, target: 80, shows: "on_track", family: "Checking whether an answer makes sense.", evidence: ["Math journal page", "Exit ticket"], source: "Teacher observation" },
+        ],
+      },
+      {
+        area: "Behavior", description: "Will remain on task during independent work.",
+        family: "Staying focused on work when working alone.",
+        objectives: [
+          { description: "Will stay on task during independent work for 15 minutes.", method: "duration", baseline: 4, target: 15, shows: "on_track", family: "Working on their own for 15 minutes.", evidence: ["Timed independent work block", "Interval check during seatwork"], source: "Teacher observation" },
+          { description: "Will need 2 or fewer adult prompts during a 30-minute work block.", method: "frequency", unit: "prompts per 30-minute block", baseline: 8, target: 2, shows: "on_track", family: "Needing fewer reminders from adults.", evidence: ["Tally sheet during work block", "Aide prompt log"], source: "Related service provider" },
+        ],
+      },
+    ],
+  },
+  {
+    initials: "DT", grade: 2, shared: ["service_provider"],
+    goals: [
+      {
+        area: "Reading", description: "Will read and spell grade-level words.",
+        family: "Reading and spelling words for second grade.",
+        objectives: [
+          { description: "Will read a grade-level passage at 50 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 30, target: 50, shows: "critically_below", family: "Reading out loud — about 50 correct words in one minute.", evidence: ["1-minute timed reading", "Fluency probe"], source: "Curriculum-based measure" },
+          { description: "Will spell high-frequency words with 85% accuracy.", method: "accuracy", baseline: 40, target: 85, shows: "slightly_below", family: "Spelling common words correctly.", evidence: ["Weekly spelling check", "Dictation sentences"], source: "Classroom assessment" },
+        ],
+      },
+      {
+        area: "Communication", description: "Will initiate interactions with peers during unstructured time.",
+        family: "Starting conversations and games with classmates.",
+        objectives: [
+          { description: "Will start a peer interaction during recess.", method: "frequency", unit: "interactions per week", baseline: 2, target: 10, shows: "on_track", family: "Starting a game or talk with a classmate at recess.", evidence: ["Recess observation", "Lunch observation"], source: "Related service provider" },
+          { description: "Will join a group activity when invited.", method: "frequency", unit: "times joined per week", baseline: 1, target: 5, shows: "on_track", family: "Joining in when friends invite them.", evidence: ["Recess observation", "Free-choice time"], source: "Teacher observation" },
+        ],
+      },
+    ],
+  },
+  {
+    initials: "PS", grade: 7, shared: ["gen_ed"],
+    goals: [
+      {
+        area: "Social skills", description: "Will use a coping strategy when frustrated.",
+        family: "Using a calm-down strategy when upset.",
+        objectives: [
+          { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", baseline: 1, target: 5, shows: "on_track", family: "Using deep breaths or a break card when upset.", evidence: ["Weekly check-in chart", "Counselor log"], source: "Related service provider" },
+          { description: "Will return to the task within 5 minutes after calming.", method: "rubric", baseline: 1, target: 3, shows: "needs_data", family: "Getting back to work after calming down.", evidence: ["Classroom observation", "Break log"], source: "Teacher observation" },
+        ],
+      },
+      {
+        area: "Behavior", description: "Will complete assignments independently.",
+        family: "Finishing class work on their own.",
+        objectives: [
+          { description: "Will work independently for 20 minutes.", method: "duration", baseline: 6, target: 20, shows: "slightly_below", family: "Working alone for 20 minutes.", evidence: ["Timed work block", "Study hall check"], source: "Teacher observation" },
+          { description: "Will need 3 or fewer prompts per class period.", method: "frequency", unit: "prompts per class period", baseline: 9, target: 3, shows: "on_track", family: "Needing fewer reminders in class.", evidence: ["Prompt tally", "Aide log"], source: "Related service provider" },
+        ],
+      },
+    ],
+  },
+  {
+    initials: "EW", grade: 4, shared: [],
+    goals: [
+      {
+        area: "Writing", description: "Will write a paragraph with a topic sentence and 3 supporting details.",
+        family: "Writing a paragraph with a main idea and three details.",
+        objectives: [
+          { description: "Will write a clear topic sentence.", method: "rubric", baseline: 1, target: 4, shows: "met", family: "Starting with a sentence that tells the main idea.", evidence: ["Journal entry", "Paragraph writing prompt"], source: "Work sample" },
+          { description: "Will include supporting details in a paragraph.", method: "number", unit: "supporting details per paragraph", baseline: 1, target: 3, shows: "met", family: "Adding details that back up the main idea.", evidence: ["Paragraph writing prompt", "Science response"], source: "Work sample" },
+        ],
+      },
+      {
+        area: "Math", description: "Will add and subtract fractions accurately.",
+        family: "Adding and taking away fractions.",
+        objectives: [
+          { description: "Will add fractions with like denominators.", method: "accuracy", baseline: 35, target: 85, shows: "on_track", family: "Adding fractions with the same bottom number.", evidence: ["Fraction quiz", "Exit ticket"], source: "Classroom assessment" },
+          { description: "Will solve fraction word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Solving story problems with fractions.", evidence: ["Word problem set", "Partner task"], source: "Work sample" },
+        ],
+      },
+    ],
+  },
+  {
+    initials: "RL", grade: 8, shared: ["service_provider"],
+    goals: [
+      {
+        area: "Communication", description: "Will use complete sentences to ask for help.",
+        family: "Asking for help using full sentences.",
+        objectives: [
+          { description: "Will ask for help using a complete sentence.", method: "frequency", unit: "requests per class period", baseline: 1, target: 4, shows: "needs_data", family: "Asking for help in a full sentence.", evidence: ["Speech session", "Classroom observation"], source: "Related service provider" },
+          { description: "Will answer questions with relevant details.", method: "accuracy", baseline: 40, target: 80, shows: "needs_data", family: "Answering questions with details that fit.", evidence: ["Speech session probe", "Class discussion"], source: "Related service provider" },
+        ],
+      },
+      {
+        area: "Independence", description: "Will follow a visual schedule to manage transitions.",
+        family: "Using a picture schedule to move between activities.",
+        objectives: [
+          { description: "Will transition between classes within 5 minutes.", method: "duration", unit: "minutes to transition", baseline: 12, target: 5, shows: "on_track", family: "Getting to the next class quickly.", evidence: ["Hallway timing", "Aide log"], source: "Teacher observation" },
+          { description: "Will check the visual schedule without a prompt.", method: "accuracy", unit: "% of transitions", baseline: 20, target: 80, shows: "on_track", family: "Looking at the schedule without a reminder.", evidence: ["Transition checklist", "Aide log"], source: "Teacher observation" },
+        ],
+      },
+    ],
+  },
 ];
 
 const STORED = [
-  "Paper folder in classroom, Unit 3 binder",
+  "Google Drive > Reading folder",
   "https://drive.google.com/drive/folders/example-work-samples",
+  "Paper folder in classroom, Unit 3 binder",
   "Data binder, tab 2",
   "Student portfolio (blue folder)",
 ];
+
+const FACTORS: Partial<Record<Status, number[]>> = {
+  on_track: [1.05, 1, 1.1, 0.97, 1.15, 1.2, 1.3, 1.5],
+  slightly_below: [0.8, 0.84, 0.76, 0.82, 0.78, 0.87, 0.73],
+  critically_below: [0.5, 0.55, 0.45, 0.6, 0.4, 0.65, 0.3],
+};
+
+/** Rounds a value the way the method records it. */
+function record(method: Method, v: number): Pick<Entry, "value" | "correct" | "total"> {
+  switch (method) {
+    case "trials": {
+      const correct = Math.min(20, Math.max(0, Math.round(v / 5)));
+      return { value: correct * 5, correct, total: 20 };
+    }
+    case "accuracy": return { value: Math.min(100, Math.max(0, Math.round(v))) };
+    case "rubric": return { value: Math.min(4, Math.max(1, Math.round(v))) };
+    default: return { value: Math.max(0, Math.round(v)) };
+  }
+}
 
 export interface SeedData {
   students: Student[];
@@ -109,54 +196,88 @@ export interface SeedData {
   periods: ReportingPeriod[];
 }
 
-export function buildSeed(today = todayISO()): SeedData {
-  const r = rng(42);
-  const students: Student[] = [];
-  const goals: Goal[] = [];
-  const objectives: Objective[] = [];
-  const entries: Entry[] = [];
-  const iepStart = addDaysISO(today, -80);
+/** The period the demo is set to: the current quarter, or the previous one in its first 3 weeks. */
+export function demoPeriod(periods: ReportingPeriod[], today: string): ReportingPeriod {
+  const p = periodForDate(periods, today) ?? periods[0];
+  const i = periods.indexOf(p);
+  const days = (parseISO(today).getTime() - parseISO(p.start).getTime()) / 86400000;
+  return days < 21 && i > 0 ? periods[i - 1] : p;
+}
+
+export function buildSeed(today = todayISO()): SeedData & { currentPeriodId: string } {
+  const periods = defaultPeriods(new Date(today + "T12:00:00"));
+  const period = demoPeriod(periods, today);
+  const asOf = today < period.end ? today : period.end;
+  const yearStart = addDaysISO(periods[0].start, -1);
+  const yearEnd = periods[periods.length - 1].end;
+  const students: Student[] = [], goals: Goal[] = [], objectives: Objective[] = [], entries: Entry[] = [];
+
   STUDENTS.forEach((s, si) => {
     const sid = `s${si + 1}`;
-    students.push({ id: sid, initials: s.initials, grade: s.grade, iepStart, iepReview: addDaysISO(iepStart, 365), caseManager: "Ms. Rivera", sharedWith: s.shared });
+    students.push({ id: sid, initials: s.initials, grade: s.grade, iepStart: yearStart, iepReview: addDaysISO(yearStart, 365), caseManager: "Ms. Rivera", sharedWith: s.shared });
     s.goals.forEach((g, gi) => {
       const gid = `${sid}g${gi + 1}`;
       goals.push({ id: gid, studentId: sid, area: g.area, description: g.description, familyLanguage: g.family });
-      g.objectives.forEach((o, oi) => {
+      g.objectives.forEach((spec, oi) => {
         const oid = `${gid}o${oi + 1}`;
-        objectives.push({
-          id: oid, goalId: gid, description: o.description, method: o.method, unit: o.unit,
-          baseline: o.baseline, baselineDate: addDaysISO(today, -75), target: o.target,
-          targetDate: addDaysISO(iepStart, 330), familyLanguage: o.family,
-        });
-        const n = 6 + Math.floor(r() * 5);
-        const trend: Trend = o.trend === "met" ? "met" : (si + gi + oi) % 4 === 0 ? "up" : o.trend;
-        for (let k = 0; k < n; k++) {
-          const daysAgo = Math.round(70 - (k * 68) / (n - 1));
-          const date = addDaysISO(today, -Math.max(2, daysAgo));
-          const frac = k / (n - 1);
-          const source: Source = SOURCES[Math.floor(r() * 5)];
-          const base = {
-            id: `${oid}e${k + 1}`, objectiveId: oid, date, source,
-            description: o.evidence[k % o.evidence.length],
-            storedAt: STORED[Math.floor(r() * STORED.length)],
-            notes: k === n - 1 ? "Used visual support." : "",
-          };
-          const b = o.baseline, span = o.target - b;
-          const gain = trend === "met" ? 1.1 : trend === "up" ? 0.75 : trend === "flat" ? 0.12 : 0.35;
-          const noise = (r() - 0.5) * (trend === "mixed" ? 0.4 : 0.15);
-          let v = b + span * (frac * gain + noise);
-          if (o.method === "rubric") {
-            entries.push({ ...base, value: Math.min(4, Math.max(1, Math.round(v))) });
-          } else if (o.method === "trials") {
-            const correct = Math.min(10, Math.max(0, Math.round((v / 100) * 10)));
-            entries.push({ ...base, value: correct * 10, correct, total: 10 });
-          } else {
-            entries.push({ ...base, value: Math.max(0, Math.round(v)) });
-          }
-        }
+        const o: Objective = {
+          id: oid, goalId: gid, description: spec.description, method: spec.method, unit: spec.unit ?? DEFAULT_UNITS[spec.method],
+          baseline: spec.baseline, baselineDate: yearStart, target: spec.target, targetDate: yearEnd, familyLanguage: spec.family,
+        };
+        objectives.push(o);
+        entries.push(...makeEntries(o, spec, si + gi + oi, period, asOf, yearStart));
       });
     });
   });
-  return { students, goals, objectives, entries, reports: [], periods: defaultPeriods(new Date(today + "T12:00:00")) };
+  return { students, goals, objectives, entries, reports: [], periods, currentPeriodId: period.id };
 }
+
+/** Evidence dates: about weekly from the start of the year, plus spacing inside the current period. */
+function datesFor(spec: ObjSpec, period: ReportingPeriod, asOf: string, yearStart: string, offset: number): string[] {
+  const span = (parseISO(asOf).getTime() - parseISO(period.start).getTime()) / 86400000;
+  const inPeriod = spec.shows === "needs_data" ? 2 : Math.max(4, Math.min(8, Math.floor(span / 7)));
+  const dates: string[] = [];
+  for (let k = 0; k < inPeriod; k++) {
+    const day = Math.round(((k + 1) * span) / (inPeriod + 0.5)) - (offset % 3);
+    dates.push(addDaysISO(period.start, Math.max(1, day)));
+  }
+  // A few earlier results (from previous quarters) so graphs show the whole year.
+  for (let d = addDaysISO(yearStart, 10 + (offset % 4)); d < period.start; d = addDaysISO(d, 21)) dates.unshift(d);
+  return [...new Set(dates)].sort();
+}
+
+function makeEntries(o: Objective, spec: ObjSpec, offset: number, period: ReportingPeriod, asOf: string, yearStart: string): Entry[] {
+  const dates = datesFor(spec, period, asOf, yearStart, offset);
+  const t0 = parseISO(o.baselineDate).getTime(), t1 = parseISO(o.targetDate).getTime();
+  const expectedAt = (d: string) => o.baseline + (o.target - o.baseline) * Math.min(1, Math.max(0, (parseISO(d).getTime() - t0) / (t1 - t0)));
+  const lower = o.target < o.baseline;
+  const build = (valueAt: (d: string, k: number) => number): Entry[] =>
+    dates.map((date, k) => ({
+      id: `${o.id}e${k + 1}`, objectiveId: o.id, date, ...record(o.method, valueAt(date, k)), source: k % 3 === 2 ? "Teacher observation" : spec.source,
+      description: spec.evidence[k % spec.evidence.length], storedAt: STORED[(offset + k) % STORED.length],
+      notes: k === dates.length - 1 ? "Used visual support." : "", private: k === 1 && offset % 2 === 0 ? true : undefined,
+    }));
+
+  if (spec.shows === "met") {
+    // Rises from the baseline and reaches the target at the most recent result.
+    return build((_d, k) => o.baseline + (o.target - o.baseline) * Math.pow(k / (dates.length - 1), 0.8));
+  }
+  const factors = FACTORS[spec.shows] ?? [1];
+  // Keep the most recent result one recorded step short of the target, so these objectives don't show Goal met.
+  const step = o.method === "trials" ? 5 : 1;
+  const short = (v: number) => (lower ? Math.max(v, o.target + step) : Math.min(v, o.target - step));
+  let best: Entry[] = [];
+  for (const f of factors) {
+    const wiggle = (k: number) => 1 + 0.04 * ((k % 3) - 1);
+    const list = build((d, k) => {
+      const v = (lower ? expectedAt(d) / f : expectedAt(d) * f) * wiggle(k);
+      return k === dates.length - 1 ? short(v) : v;
+    });
+    if (!best.length) best = list;
+    if (checkObjective(o, list, period, asOf).status === spec.shows) return list;
+  }
+  return best;
+}
+
+/** Statuses the demo is designed to show, for tests. */
+export const DEMO_EXPECTED = STUDENTS.map((s) => s.goals.map((g) => g.objectives.map((o) => o.shows)));

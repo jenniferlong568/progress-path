@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AtAGlance, StatusBadge } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
 import { ObjectivePanel } from "@/components/ObjectivePanel";
+import { StudentForm } from "@/components/StudentForm";
 import { Crumbs } from "@/components/Crumbs";
 import { NativeSelect } from "@/components/Field";
 import { SourceTag } from "@/components/EntryList";
@@ -41,6 +42,7 @@ function StudentPage() {
   const deleteReport = useStore((s) => s.deleteReport);
   const period = useCurrentPeriod();
   const navigate = useNavigate();
+  const [editingStudent, setEditingStudent] = useState(false);
   const [goalForm, setGoalForm] = useState<{ open: boolean; goal?: Goal }>({ open: false });
   const [objForm, setObjForm] = useState<{ open: boolean; goalId?: string; objective?: Objective }>({ open: false });
   const goals = useMemo(() => allGoals.filter((g) => g.studentId === studentId), [allGoals, studentId]);
@@ -91,6 +93,7 @@ function StudentPage() {
             </dl>
           </div>
           <div className="flex flex-wrap gap-2">
+            {!readOnly && <Button variant="ghost" onClick={() => setEditingStudent(true)}><Pencil className="size-4" aria-hidden="true" /> Edit student</Button>}
             <Button variant="outline" onClick={exportStudent}><Download className="size-4" aria-hidden="true" /> Export CSV</Button>
             {!readOnly && (
               <>
@@ -207,6 +210,7 @@ function StudentPage() {
         onClose={() => setGoalForm({ open: false })}
         onCreated={(id) => navigate({ to: "/goal/$goalId", params: { goalId: id } })}
       />
+      <StudentForm open={editingStudent} student={student} onClose={() => setEditingStudent(false)} />
       <ObjectiveForm open={objForm.open} objective={objForm.objective} goalId={objForm.goalId ?? ""} onClose={() => setObjForm({ open: false })} />
     </div>
   );

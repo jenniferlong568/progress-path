@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Entry, Goal, Objective, Report, ReportingPeriod, Role, Student } from "./types";
 import { buildSeed, type SeedData } from "./seed";
-import { periodForDate } from "./dates";
+import { defaultPeriods, isOldTrimesterDefault, periodForDate } from "./dates";
 import { migrateV1, migrateV2, type Migrated } from "./migrate";
 
 export interface DataDialogState {
@@ -51,6 +51,7 @@ interface State extends SeedData {
 }
 
 const STORAGE_KEY = "progresspath-v3";
+const STORE_VERSION = 4;
 const LEGACY_KEYS = { v2: "progresspath-demo-v2", v1: "goalpost-demo-v1" };
 
 export function describeMigration(m: Pick<Migrated, "movedFromGoals" | "observationsConverted">): string {
@@ -77,12 +78,12 @@ export function upgradeSavedData(): string | null {
     const base = fresh();
     const periods = m.periods?.length ? m.periods : base.periods;
     const note = describeMigration(m);
-    const state = {
+    const state = withQuarters({
       students: m.students, goals: m.goals, objectives: m.objectives, entries: m.entries, reports: m.reports, periods,
       currentPeriodId: periods.some((p) => p.id === src.currentPeriodId) ? src.currentPeriodId : (periodForDate(periods)?.id ?? ""),
-      role: src.role ?? old.role ?? "case_manager", tourDone: !!old.tourDone, tourSnapshot: null, migrationNote: note,
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 3 }));
+      role: src.role ?? old.role ?? "case_manager", tourDone: !!old.tourDone, tourSnapshot: null as Snapshot | null, migrationNote: note,
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: STORE_VERSION }));
     return note;
   } catch {
     return null;
@@ -92,8 +93,14 @@ export function upgradeSavedData(): string | null {
 export const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function fresh() {
-  const seed = buildSeed();
-  return { ...seed, currentPeriodId: periodForDate(seed.periods)?.id ?? "" };
+  return buildSeed();
+}
+
+/** Saved periods that are still the old built-in trimesters become the default quarters. */
+function withQuarters<T extends { periods: ReportingPeriod[]; currentPeriodId: string }>(st: T): T {
+  if (!isOldTrimesterDefault(st.periods)) return st;
+  const periods = defaultPeriods();
+  return { ...st, periods, currentPeriodId: periodForDate(periods)?.id ?? periods[0].id };
 }
 
 export const useStore = create<State>()(
@@ -180,7 +187,12 @@ export const useStore = create<State>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 3,
+      version: STORE_VERSION,
+      // v4: built-in trimesters became quarters.
+      migrate: (persisted, version) => {
+        const st = persisted as State;
+        return version < 4 && st?.periods ? withQuarters(st) : st;
+      },
       skipHydration: true,
       partialize: (s) => ({
         students: s.students, goals: s.goals, objectives: s.objectives, entries: s.entries, reports: s.reports,
