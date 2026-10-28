@@ -91,7 +91,7 @@ function SharePage() {
                   <h3 className="font-medium">Objective {i + 1}: {o.description}</h3>
                   <StatusBadge status={status} />
                 </div>
-                {o.method !== "observation" && <GoalChart goal={o} entries={oe} height={220} tableId={`share-${o.id}`} />}
+                <GoalChart goal={o} entries={oe} height={220} tableId={`share-${o.id}`} />
                 <EntryTable objective={o} entries={oe} readOnly id={`share-${o.id}`} />
               </div>
             ))}

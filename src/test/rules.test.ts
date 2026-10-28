@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { combineStatus, objectiveStatus } from "@/lib/stats";
 import type { Entry, Objective } from "@/lib/types";
 
-const o: Objective = { id: "o", goalId: "g", description: "", method: "count", unit: "wcpm", baseline: 50, baselineDate: "2026-01-01", target: 90, targetDate: "2026-12-31" };
+const o: Objective = { id: "o", goalId: "g", description: "", method: "wpm", unit: "words per minute", baseline: 50, baselineDate: "2026-01-01", target: 90, targetDate: "2026-12-31" };
 const period = { start: "2026-01-01", end: "2026-12-31" };
 const today = "2026-07-01";
 const e = (date: string, value: number): Entry => ({ id: date, objectiveId: "o", date, value, source: "Other", description: "", storedAt: "", notes: "" });

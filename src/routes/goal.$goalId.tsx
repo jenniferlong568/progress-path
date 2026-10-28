@@ -4,9 +4,10 @@ import { ClipboardPlus, Download, FileText, Pencil, Plus, Printer, Trash2 } from
 import { toast } from "sonner";
 import { useCurrentPeriod, useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
-import { fmtNum, goalView, sortByDate, withUnit } from "@/lib/stats";
+import { goalView, sortByDate, withUnit } from "@/lib/stats";
 import { METHOD_LABELS, type Entry, type Objective } from "@/lib/types";
 import { downloadFile, safeName, toCSV } from "@/lib/csv";
+import { resultLabel } from "@/lib/measure";
 import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import {
@@ -130,9 +131,9 @@ function ObjectiveCard({ n, objective: o, entries, status, readOnly, studentInit
   const tableId = `table-${o.id}`;
 
   function exportCSV() {
-    const head = ["Date", "Result", "Correct", "Total", "Evidence source", "Description", "Where stored", "Notes"];
+    const head = ["Date", resultLabel(o), "Correct responses", "Total trials", "Evidence source", "Description", "Where stored", "Notes"];
     const rows = sortByDate(entries).map((e) => [
-      e.date, o.method === "observation" ? e.text : e.value, e.correct, e.total, e.source, e.description, e.storedAt, e.notes,
+      e.date, Math.round(e.value * 10) / 10, e.correct, e.total, e.source, e.description, e.storedAt, e.notes,
     ]);
     downloadFile(`${safeName(studentInitials)}_objective_${n}.csv`, toCSV([head, ...rows]));
   }
@@ -148,12 +149,8 @@ function ObjectiveCard({ n, objective: o, entries, status, readOnly, studentInit
           <h2 id={`obj-h-${o.id}`} className="mt-1 text-lg font-semibold">{o.description}</h2>
           <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
             <div><dt className="inline text-muted-foreground">Measured by: </dt><dd className="inline">{METHOD_LABELS[o.method]}</dd></div>
-            {o.method !== "observation" && (
-              <>
-                <div><dt className="inline text-muted-foreground">Baseline: </dt><dd className="inline">{withUnit(o, o.baseline)} ({fmtDate(o.baselineDate)})</dd></div>
-                <div><dt className="inline text-muted-foreground">Target: </dt><dd className="inline">{fmtNum(o, o.target)} by {fmtDate(o.targetDate)}</dd></div>
-              </>
-            )}
+            <div><dt className="inline text-muted-foreground">Baseline: </dt><dd className="inline">{withUnit(o, o.baseline)} ({fmtDate(o.baselineDate)})</dd></div>
+            <div><dt className="inline text-muted-foreground">Target: </dt><dd className="inline">{withUnit(o, o.target)} by {fmtDate(o.targetDate)}</dd></div>
           </dl>
         </div>
         <div className="no-print flex flex-wrap gap-2">
@@ -175,11 +172,9 @@ function ObjectiveCard({ n, objective: o, entries, status, readOnly, studentInit
         </div>
       </div>
 
-      {o.method !== "observation" && (
-        <div className="mt-4">
-          <GoalChart goal={o} entries={entries} tableId={tableId} height={260} />
-        </div>
-      )}
+      <div className="mt-4">
+        <GoalChart goal={o} entries={entries} tableId={tableId} height={260} />
+      </div>
       <div className="mt-4">
         <h3 className="sr-only">Evidence table</h3>
         <EntryTable objective={o} entries={entries} readOnly={readOnly} id={tableId} />

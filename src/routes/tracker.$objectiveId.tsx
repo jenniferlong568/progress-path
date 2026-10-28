@@ -3,7 +3,8 @@ import { ArrowLeft, Printer } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtDate, todayISO } from "@/lib/dates";
 import { fmtNum } from "@/lib/stats";
-import { METHOD_LABELS, RATING_LABELS, type Method } from "@/lib/types";
+import { METHOD_LABELS, RUBRIC_LABELS, type Objective } from "@/lib/types";
+import { resultLabel } from "@/lib/measure";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/tracker/$objectiveId")({
@@ -20,14 +21,14 @@ export const Route = createFileRoute("/tracker/$objectiveId")({
 
 const ROWS = 15;
 
-function columns(method: Method, unit: string): { label: string; wide?: boolean }[] {
-  switch (method) {
-    case "percentage": return [{ label: "Date" }, { label: "Correct" }, { label: "Total" }, { label: "%" }, { label: "Evidence source" }, { label: "Initials" }, { label: "Notes", wide: true }];
-    case "frequency": return [{ label: "Date" }, { label: "Tally" , wide: true }, { label: "Times" }, { label: "Minutes watched" }, { label: "Initials" }, { label: "Notes", wide: true }];
-    case "duration": return [{ label: "Date" }, { label: "Start" }, { label: "Stop" }, { label: "Minutes" }, { label: "Out of (min)" }, { label: "Initials" }, { label: "Notes", wide: true }];
-    case "rating": return [{ label: "Date" }, { label: "Rating (circle)" }, { label: "Evidence source" }, { label: "Initials" }, { label: "Notes", wide: true }];
-    case "observation": return [{ label: "Date" }, { label: "What I observed", wide: true }, { label: "Initials" }];
-    default: return [{ label: "Date" }, { label: `Number of ${unit}` }, { label: "Evidence source" }, { label: "Initials" }, { label: "Notes", wide: true }];
+function columns(o: Objective): { label: string; wide?: boolean }[] {
+  const tail = [{ label: "Evidence source" }, { label: "Initials" }, { label: "Notes", wide: true }];
+  switch (o.method) {
+    case "trials": return [{ label: "Date" }, { label: "Correct responses" }, { label: "Total trials" }, { label: "% correct" }, ...tail];
+    case "frequency": return [{ label: "Date" }, { label: "Tally", wide: true }, { label: resultLabel(o) }, { label: "Initials" }, { label: "Notes", wide: true }];
+    case "duration": return [{ label: "Date" }, { label: "Start" }, { label: "Stop" }, { label: resultLabel(o) }, ...tail];
+    case "rubric": return [{ label: "Date" }, { label: "Rubric score (circle)" }, ...tail];
+    default: return [{ label: "Date" }, { label: resultLabel(o) }, ...tail];
   }
 }
 
@@ -46,7 +47,7 @@ function TrackerPage() {
     );
   }
 
-  const cols = columns(o.method, o.unit);
+  const cols = columns(o);
   return (
     <div className="mx-auto max-w-4xl">
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -64,13 +65,11 @@ function TrackerPage() {
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div className="sm:col-span-2"><dt className="font-semibold">Goal ({goal.area})</dt><dd>{goal.description}</dd></div>
           <div className="sm:col-span-2"><dt className="font-semibold">Objective</dt><dd>{o.description}</dd></div>
-          <div><dt className="font-semibold">Measured by</dt><dd>{METHOD_LABELS[o.method]}{o.method !== "observation" && o.method !== "rating" ? ` · ${o.unit}` : ""}</dd></div>
-          {o.method !== "observation" && (
-            <div><dt className="font-semibold">Baseline → Target</dt><dd>{fmtNum(o, o.baseline)} ({fmtDate(o.baselineDate)}) → {fmtNum(o, o.target)} by {fmtDate(o.targetDate)}</dd></div>
-          )}
+          <div><dt className="font-semibold">Measured by</dt><dd>{METHOD_LABELS[o.method]} · {o.unit}</dd></div>
+          <div><dt className="font-semibold">Baseline → Target</dt><dd>{fmtNum(o, o.baseline)} ({fmtDate(o.baselineDate)}) → {fmtNum(o, o.target)} by {fmtDate(o.targetDate)}</dd></div>
         </dl>
-        {o.method === "rating" && (
-          <p className="mt-3 text-sm"><strong>Rating scale:</strong> {Object.entries(RATING_LABELS).map(([k, v]) => `${k} = ${v}`).join(" · ")}</p>
+        {o.method === "rubric" && (
+          <p className="mt-3 text-sm"><strong>Rubric:</strong> {Object.entries(RUBRIC_LABELS).map(([k, v]) => `${k} = ${v}`).join(" · ")}</p>
         )}
         <table className="mt-5 w-full border-collapse text-sm">
           <caption className="sr-only">Blank data collection table with {ROWS} rows</caption>
@@ -83,10 +82,10 @@ function TrackerPage() {
           </thead>
           <tbody>
             {Array.from({ length: ROWS }, (_, i) => (
-              <tr key={i} className={o.method === "observation" ? "h-16" : "h-10"}>
+              <tr key={i} className="h-10">
                 {cols.map((c) => (
                   <td key={c.label} className="border border-black p-1 text-center align-middle">
-                    {c.label === "Rating (circle)" ? "1   2   3   4" : c.label === "%" ? "%" : ""}
+                    {c.label === "Rubric score (circle)" ? "1   2   3   4" : c.label === "% correct" ? "%" : ""}
                   </td>
                 ))}
               </tr>

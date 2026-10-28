@@ -1,24 +1,51 @@
-export type Method = "count" | "percentage" | "frequency" | "duration" | "rating" | "observation";
+/** What an objective measures. Every evidence entry records one number for it. */
+export type Method = "accuracy" | "trials" | "wpm" | "duration" | "frequency" | "rubric" | "number";
 
 export const METHOD_LABELS: Record<Method, string> = {
-  count: "Count",
-  percentage: "Percentage (correct / total)",
-  frequency: "Frequency (times in an observation)",
-  duration: "Duration (minutes)",
-  rating: "Rating scale (1–4)",
-  observation: "Observation notes",
+  accuracy: "Percent accuracy",
+  trials: "Correct responses out of total trials",
+  wpm: "Words per minute",
+  duration: "Minutes on task",
+  frequency: "Frequency count",
+  rubric: "Rubric score (1–4)",
+  number: "Other number (your own unit)",
+};
+
+/** Default unit for each measurement. Teachers can change it where `UNIT_EDITABLE` is true. */
+export const DEFAULT_UNITS: Record<Method, string> = {
+  accuracy: "% accuracy",
+  trials: "% correct",
+  wpm: "words per minute",
+  duration: "minutes on task",
+  frequency: "times",
+  rubric: "rubric score (1–4)",
+  number: "",
+};
+
+export const UNIT_EDITABLE: Record<Method, boolean> = {
+  accuracy: false,
+  trials: false,
+  wpm: true,
+  duration: true,
+  frequency: true,
+  rubric: false,
+  number: true,
 };
 
 export const UNIT_EXAMPLES: Record<Method, string> = {
-  count: "words correct per minute",
-  percentage: "% of trials",
-  frequency: "times per 30-minute observation",
+  accuracy: "% accuracy",
+  trials: "% correct",
+  wpm: "words correct per minute",
   duration: "minutes on task",
-  rating: "rating (1–4)",
-  observation: "notes",
+  frequency: "prompts per 30-minute block",
+  rubric: "rubric score (1–4)",
+  number: "supporting details per paragraph",
 };
 
-export const RATING_LABELS: Record<number, string> = {
+/** Methods whose value is a percentage (0–100). */
+export const isPercent = (m: Method) => m === "accuracy" || m === "trials";
+
+export const RUBRIC_LABELS: Record<number, string> = {
   1: "Needs full support",
   2: "Needs some support",
   3: "Mostly independent",
@@ -55,7 +82,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export interface Student {
   id: string;
-  /** Two uppercase letters. Students are identified by initials only. */
+  /** Exactly two uppercase letters. Students are identified by initials only. */
   initials: string;
   grade: number;
   iepStart: string;
@@ -78,9 +105,9 @@ export interface Objective {
   description: string;
   method: Method;
   unit: string;
-  baseline: number | null;
+  baseline: number;
   baselineDate: string;
-  target: number | null;
+  target: number;
   targetDate: string;
   familyLanguage?: string;
 }
@@ -89,17 +116,15 @@ export interface Entry {
   id: string;
   objectiveId: string;
   date: string;
-  /** count, %, times observed, minutes or rating; null for observation notes */
-  value: number | null;
+  /** The number measured, in the objective's unit (a percentage for accuracy and trials). */
+  value: number;
+  /** trials only */
   correct?: number;
   total?: number;
-  /** frequency: observation length in minutes */
-  minutes?: number;
-  /** duration: optional total minutes */
-  outOf?: number;
-  text?: string;
   source: Source;
+  /** Description of the evidence, e.g. "1-minute timed reading". */
   description: string;
+  /** A link or a note saying where the work sample or data lives. */
   storedAt: string;
   notes: string;
   private?: boolean;

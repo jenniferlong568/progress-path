@@ -15,12 +15,11 @@ interface ObjSpec {
   description: string;
   method: Method;
   unit: string;
-  baseline: number | null;
-  target: number | null;
+  baseline: number;
+  target: number;
   trend: Trend;
   family: string;
   evidence: string[];
-  notes?: string[];
 }
 interface GoalSpec {
   area: string;
@@ -34,8 +33,8 @@ const READ: GoalSpec = {
   description: "Will read grade-level text fluently and answer comprehension questions.",
   family: "Reading smoothly and understanding what was read.",
   objectives: [
-    { description: "Will read a grade-level passage at 70 words correct per minute.", method: "count", unit: "words correct per minute", baseline: 52, target: 70, trend: "up", family: "Reading out loud smoothly — about 70 correct words in one minute.", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"] },
-    { description: "Will answer literal comprehension questions with 80% accuracy.", method: "percentage", unit: "% of questions", baseline: 50, target: 80, trend: "mixed", family: "Answering questions about a story, getting 8 out of 10 right.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"] },
+    { description: "Will read a grade-level passage at 70 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 52, target: 70, trend: "up", family: "Reading out loud smoothly — about 70 correct words in one minute.", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"] },
+    { description: "Will answer literal comprehension questions with 80% accuracy.", method: "trials", unit: "% correct", baseline: 50, target: 80, trend: "mixed", family: "Answering questions about a story, getting 8 out of 10 right.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"] },
   ],
 };
 const MATH: GoalSpec = {
@@ -43,9 +42,9 @@ const MATH: GoalSpec = {
   description: "Will solve two-step word problems with 80% accuracy.",
   family: "Solving math story problems that take two steps.",
   objectives: [
-    { description: "Will identify the operations needed in a word problem.", method: "percentage", unit: "% of problems", baseline: 40, target: 80, trend: "up", family: "Figuring out whether to add, subtract, multiply or divide.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"] },
-    { description: "Will solve two-step word problems correctly.", method: "percentage", unit: "% of problems", baseline: 30, target: 80, trend: "flat", family: "Getting the final answer right on two-step problems.", evidence: ["10-problem practice set", "Unit quiz section B", "Small-group check"] },
-    { description: "Will show work using a visual model.", method: "rating", unit: "rating (1–4)", baseline: 1, target: 3, trend: "met", family: "Drawing a picture or model to show thinking.", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"] },
+    { description: "Will identify the operations needed in a word problem.", method: "trials", unit: "% correct", baseline: 40, target: 80, trend: "up", family: "Figuring out whether to add, subtract, multiply or divide.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"] },
+    { description: "Will solve two-step word problems correctly.", method: "trials", unit: "% correct", baseline: 30, target: 80, trend: "flat", family: "Getting the final answer right on two-step problems.", evidence: ["10-problem practice set", "Unit quiz section B", "Small-group check"] },
+    { description: "Will show work using a visual model.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 3, trend: "met", family: "Drawing a picture or model to show thinking.", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"] },
   ],
 };
 const BEH: GoalSpec = {
@@ -63,14 +62,7 @@ const COMM: GoalSpec = {
   family: "Starting conversations and games with classmates.",
   objectives: [
     { description: "Will start a peer interaction during recess.", method: "frequency", unit: "interactions per recess", baseline: 0, target: 3, trend: "up", family: "Starting a game or talk with a classmate at recess.", evidence: ["Recess observation", "Lunch observation"] },
-    { description: "Will join a group activity when invited.", method: "observation", unit: "notes", baseline: null, target: null, trend: "flat", family: "Joining in when friends invite them.", evidence: ["Recess observation", "Free-choice time"], notes: [
-      "Watched peers play four square; did not join.",
-      "Joined a tag game after a peer invited them.",
-      "Asked a peer to share markers at art table.",
-      "Approached a peer independently and asked to play.",
-      "Stayed near peers but did not speak.",
-      "Invited two classmates to play a board game.",
-    ] },
+    { description: "Will join a group activity when invited.", method: "frequency", unit: "times joined per week", baseline: 0, target: 4, trend: "up", family: "Joining in when friends invite them.", evidence: ["Recess observation", "Free-choice time"] },
   ],
 };
 const WRITE: GoalSpec = {
@@ -78,8 +70,8 @@ const WRITE: GoalSpec = {
   description: "Will write a paragraph with a topic sentence and 3 supporting details.",
   family: "Writing a paragraph with a main idea and three details.",
   objectives: [
-    { description: "Will write a clear topic sentence.", method: "rating", unit: "rating (1–4)", baseline: 1, target: 4, trend: "up", family: "Starting with a sentence that tells the main idea.", evidence: ["Journal entry", "Paragraph writing prompt"] },
-    { description: "Will include supporting details in a paragraph.", method: "count", unit: "supporting details per paragraph", baseline: 0, target: 3, trend: "flat", family: "Adding details that back up the main idea.", evidence: ["Paragraph writing prompt", "Science response"] },
+    { description: "Will write a clear topic sentence.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 4, trend: "up", family: "Starting with a sentence that tells the main idea.", evidence: ["Journal entry", "Paragraph writing prompt"] },
+    { description: "Will include supporting details in a paragraph.", method: "number", unit: "supporting details per paragraph", baseline: 0, target: 3, trend: "flat", family: "Adding details that back up the main idea.", evidence: ["Paragraph writing prompt", "Science response"] },
   ],
 };
 const SOC: GoalSpec = {
@@ -87,8 +79,8 @@ const SOC: GoalSpec = {
   description: "Will use a coping strategy when frustrated.",
   family: "Using a calm-down strategy when upset.",
   objectives: [
-    { description: "Will use a named coping strategy when frustrated.", method: "count", unit: "times strategy used per week", baseline: 1, target: 4, trend: "mixed", family: "Using deep breaths or a break card when upset.", evidence: ["Weekly check-in chart", "Counselor log"] },
-    { description: "Will return to the task within 5 minutes after calming.", method: "rating", unit: "rating (1–4)", baseline: 1, target: 3, trend: "up", family: "Getting back to work after calming down.", evidence: ["Classroom observation", "Break log"] },
+    { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", baseline: 1, target: 4, trend: "mixed", family: "Using deep breaths or a break card when upset.", evidence: ["Weekly check-in chart", "Counselor log"] },
+    { description: "Will return to the task within 5 minutes after calming.", method: "rubric", unit: "rubric score (1–4)", baseline: 1, target: 3, trend: "up", family: "Getting back to work after calming down.", evidence: ["Classroom observation", "Break log"] },
   ],
 };
 
@@ -150,24 +142,15 @@ export function buildSeed(today = todayISO()): SeedData {
             storedAt: STORED[Math.floor(r() * STORED.length)],
             notes: k === n - 1 ? "Used visual support." : "",
           };
-          if (o.method === "observation") {
-            entries.push({ ...base, value: null, text: o.notes![k % o.notes!.length], private: k === 1, notes: k === 1 ? "Discussed with SLP." : "" });
-            continue;
-          }
-          const b = o.baseline!, span = o.target! - b;
+          const b = o.baseline, span = o.target - b;
           const gain = trend === "met" ? 1.1 : trend === "up" ? 0.75 : trend === "flat" ? 0.12 : 0.35;
           const noise = (r() - 0.5) * (trend === "mixed" ? 0.4 : 0.15);
           let v = b + span * (frac * gain + noise);
-          if (o.method === "rating") {
+          if (o.method === "rubric") {
             entries.push({ ...base, value: Math.min(4, Math.max(1, Math.round(v))) });
-          } else if (o.method === "percentage") {
+          } else if (o.method === "trials") {
             const correct = Math.min(10, Math.max(0, Math.round((v / 100) * 10)));
             entries.push({ ...base, value: correct * 10, correct, total: 10 });
-          } else if (o.method === "frequency") {
-            entries.push({ ...base, value: Math.max(0, Math.round(v)), minutes: 30 });
-          } else if (o.method === "duration") {
-            v = Math.max(0, Math.round(v));
-            entries.push({ ...base, value: v, outOf: 20 });
           } else {
             entries.push({ ...base, value: Math.max(0, Math.round(v)) });
           }

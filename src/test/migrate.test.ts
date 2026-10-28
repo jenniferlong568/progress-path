@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { initialsFrom, migrateMethod, migrateV1, migrateV2 } from "@/lib/migrate";
+import { describeMigration } from "@/lib/store";
+
+const v1 = {
+  students: [{ id: "s1", name: "Sam P.", grade: 3, iepStart: "2026-08-01", iepReview: "2027-08-01", caseManager: "Ms. R", sharedWith: [] }],
+  goals: [
+    { id: "g1", studentId: "s1", area: "Math", description: "Two-step problems", method: "percentage", baseline: 40, baselineDate: "2026-08-01", target: 80, targetDate: "2027-06-01", plainLanguage: "Story problems" },
+    { id: "g2", studentId: "s1", area: "Communication", description: "Peer talk", method: "observation", baseline: null, baselineDate: "2026-08-01", target: null, targetDate: "2027-06-01" },
+  ],
+  entries: [
+    { id: "e1", goalId: "g1", date: "2026-09-01", value: 50, correct: 5, total: 10, source: "Work sample", notes: "" },
+    { id: "e2", goalId: "g1", date: "2026-09-08", value: 60, correct: 6, total: 10, source: "Work sample", notes: "good" },
+    { id: "e3", goalId: "g2", date: "2026-09-02", value: null, text: "Asked a peer to play", source: "Teacher observation", notes: "" },
+  ],
+  reports: [],
+};
+
+describe("migration", () => {
+  it("makes two-letter initials from names", () => {
+    expect(initialsFrom("Sam P.")).toBe("SP");
+    expect(initialsFrom("jm")).toBe("JM");
+    expect(initialsFrom("Sam")).toBe("SA");
+  });
+
+  it("maps old measurement types", () => {
+    expect(migrateMethod("percentage", "", [{ total: 10 }])).toBe("trials");
+    expect(migrateMethod("percentage", "", [{}])).toBe("accuracy");
+    expect(migrateMethod("count", "words correct per minute", [])).toBe("wpm");
+    expect(migrateMethod("rating", "", [])).toBe("rubric");
+  });
+
+  it("v1: moves goal-level evidence into a default objective and loses nothing", () => {
+    const m = migrateV1(v1);
+    expect(m.movedFromGoals).toBe(3);
+    expect(m.observationsConverted).toBe(1);
+    expect(m.students[0].initials).toBe("SP");
+    expect(m.objectives.map((o) => [o.goalId, o.method])).toEqual([["g1", "trials"], ["g2", "frequency"]]);
+    expect(m.entries.filter((e) => e.objectiveId === "g1o1").map((e) => e.value)).toEqual([50, 60]);
+    expect(m.entries.find((e) => e.id === "e3")?.notes).toContain("Asked a peer to play");
+    expect(m.goals[0].familyLanguage).toBe("Story problems");
+    expect(describeMigration(m)).toMatch(/moved 3 evidence records/);
+  });
+
+  it("v2: keeps the hierarchy and converts types", () => {
+    const m = migrateV2({
+      students: [{ id: "s1", initials: "JM", grade: 3 }],
+      goals: [{ id: "g1", studentId: "s1", area: "Reading", description: "Read" }],
+      objectives: [{ id: "o1", goalId: "g1", description: "Fluency", method: "count", unit: "words correct per minute", baseline: 52, baselineDate: "2026-08-01", target: 70, targetDate: "2027-06-01" }],
+      entries: [{ id: "e1", objectiveId: "o1", date: "2026-09-01", value: 55, source: "Other", description: "Probe", storedAt: "", notes: "" }],
+    });
+    expect(m.movedFromGoals).toBe(0);
+    expect(m.objectives[0]).toMatchObject({ method: "wpm", unit: "words correct per minute" });
+    expect(m.entries[0]).toMatchObject({ objectiveId: "o1", value: 55 });
+  });
+});

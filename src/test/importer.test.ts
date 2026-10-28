@@ -4,8 +4,8 @@ import type { Goal, Objective, Student } from "@/lib/types";
 
 const student: Student = { id: "s1", initials: "JM", grade: 3, iepStart: "2026-01-01", iepReview: "2027-01-01", caseManager: "", sharedWith: [] };
 const goal: Goal = { id: "g1", studentId: "s1", area: "Reading", description: "" };
-const pct: Objective = { id: "o1", goalId: "g1", description: "Will answer questions with 80% accuracy.", method: "percentage", unit: "%", baseline: 50, baselineDate: "2026-01-01", target: 80, targetDate: "2026-12-01" };
-const rating: Objective = { ...pct, id: "o2", description: "Will show work using a visual model.", method: "rating" };
+const pct: Objective = { id: "o1", goalId: "g1", description: "Will answer questions with 80% accuracy.", method: "trials", unit: "% correct", baseline: 50, baselineDate: "2026-01-01", target: 80, targetDate: "2026-12-01" };
+const rating: Objective = { ...pct, id: "o2", description: "Will show work using a visual model.", method: "rubric", unit: "rubric score (1–4)" };
 
 describe("import", () => {
   it("suggests columns from headers", () => {

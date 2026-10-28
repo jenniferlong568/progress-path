@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { addDaysISO, todayISO } from "@/lib/dates";
 import { FIELDS, suggestMapping, toRecords, validate, type FieldKey, type Mapping, type Rec } from "@/lib/importer";
 import { downloadFile, toCSV } from "@/lib/csv";
+import { isPercent } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/Field";
@@ -82,12 +83,12 @@ function ImportPage() {
   }
 
   function demoSheet(kind: number) {
-    const objs = objectives.filter((o) => o.method !== "observation").slice(kind * 3, kind * 3 + 3);
+    const objs = objectives.slice(kind * 3, kind * 3 + 3);
     const body: string[][] = [];
     objs.forEach((o, n) => {
       const st = students.find((s) => goals.some((g) => g.id === o.goalId && g.studentId === s.id))!;
       for (let k = 0; k < 3; k++) {
-        const v = o.method === "percentage" ? `${6 + k}/10` : o.method === "rating" ? String(Math.min(4, 2 + (k % 3))) : String(Math.round((o.baseline ?? 0) + ((o.target ?? 0) - (o.baseline ?? 0)) * (0.5 + k * 0.1)));
+        const v = isPercent(o.method) ? `${6 + k}/10` : o.method === "rubric" ? String(Math.min(4, 2 + (k % 3))) : String(Math.round(o.baseline + (o.target - o.baseline) * (0.5 + k * 0.1)));
         body.push([st.initials, o.description, addDaysISO(todayISO(), -(9 - n * 3 - k)), v, k % 2 ? "Work sample" : "Teacher observation", "Data sheet from Google Sheets", ""]);
       }
     });

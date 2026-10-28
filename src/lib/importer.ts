@@ -78,17 +78,16 @@ export function findObjective(text: string, objs: Objective[]): Objective | unde
   return partial.length === 1 ? partial[0] : undefined;
 }
 
-type Value = Pick<Entry, "value" | "correct" | "total" | "text" | "minutes" | "outOf">;
+type Value = Pick<Entry, "value" | "correct" | "total">;
 export function parseResult(o: Objective, s: string): Value | string {
   const t = s.trim();
   if (!t) return "Result is empty.";
-  if (o.method === "observation") return { value: null, text: t };
-  if (o.method === "percentage") {
+  if (o.method === "trials" || o.method === "accuracy") {
     const frac = t.match(/^(\d+(?:\.\d+)?)\s*(?:\/|of|out of)\s*(\d+(?:\.\d+)?)$/i);
     if (frac) {
       const c = Number(frac[1]), tot = Number(frac[2]);
-      if (tot <= 0 || c > tot) return "Correct can't be more than the total.";
-      return { value: (c / tot) * 100, correct: c, total: tot };
+      if (tot <= 0 || c > tot) return "Correct responses can't be more than the total trials.";
+      return o.method === "trials" ? { value: (c / tot) * 100, correct: c, total: tot } : { value: (c / tot) * 100 };
     }
     const n = Number(t.replace(/%$/, ""));
     if (isNaN(n) || n < 0 || n > 100) return "Use a percentage (0–100) or correct/total, like 8/10.";
@@ -96,7 +95,7 @@ export function parseResult(o: Objective, s: string): Value | string {
   }
   const n = Number(t);
   if (isNaN(n) || n < 0) return "Result must be a number of 0 or more.";
-  if (o.method === "rating" && ![1, 2, 3, 4].includes(n)) return "Rating must be 1, 2, 3 or 4.";
+  if (o.method === "rubric" && ![1, 2, 3, 4].includes(n)) return "Rubric score must be 1, 2, 3 or 4.";
   return { value: n };
 }
 

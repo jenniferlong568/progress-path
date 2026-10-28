@@ -1,6 +1,6 @@
 import { parseISO } from "date-fns";
 import type { Entry, Goal, Objective, Student } from "./types";
-import { RATING_LABELS } from "./types";
+import { RUBRIC_LABELS, isPercent } from "./types";
 import { fmtDate, todayISO } from "./dates";
 
 export type Status = "on_track" | "needs_data" | "below" | "met" | "notes";
@@ -37,10 +37,9 @@ export function inRange(entries: Entry[], r: Range): Entry[] {
 
 export function objectiveStatus(o: Objective, entries: Entry[], period: Range, today = todayISO()): Status {
   const inP = inRange(entries, period);
-  if (o.method === "observation") return inP.length < 3 ? "needs_data" : "notes";
-  const vals = inP.filter((e) => e.value != null);
+  const vals = inP;
   if (vals.length < 3) return "needs_data";
-  if (o.baseline == null || o.target == null || o.target === o.baseline) return "on_track";
+  if (o.target === o.baseline) return "on_track";
   const dir = o.target > o.baseline ? 1 : -1;
   const last = vals[vals.length - 1].value as number;
   if ((last - o.target) * dir >= 0) return "met";
@@ -83,35 +82,31 @@ export function goalView(goal: Goal, objectives: Objective[], entries: Entry[], 
 
 export function fmtNum(o: Objective, v: number | null | undefined): string {
   if (v == null) return "—";
-  if (o.method === "percentage") return `${Math.round(v)}%`;
+  if (isPercent(o.method)) return `${Math.round(v)}%`;
   return `${Math.round(v * 10) / 10}`;
 }
 
 export function withUnit(o: Objective, v: number | null | undefined): string {
   if (v == null) return "—";
   const u = o.unit.trim();
-  if (o.method === "percentage") {
+  if (isPercent(o.method)) {
     const r = Math.round(v);
     return u.startsWith("%") ? `${r}${u}` : `${r}% ${u}`.trim();
   }
-  if (o.method === "rating") return `${Math.round(v * 10) / 10} on the 1–4 scale`;
+  if (o.method === "rubric") return `${Math.round(v * 10) / 10} on the 1–4 rubric`;
   return `${Math.round(v * 10) / 10} ${u}`.trim();
 }
 
 export function formatEntryValue(o: Objective, e: Entry): string {
-  if (o.method === "observation") return e.text || "";
-  if (e.value == null) return "—";
   switch (o.method) {
-    case "percentage":
-      return e.correct != null && e.total ? `${Math.round(e.value)}% (${e.correct}/${e.total})` : `${Math.round(e.value)}%`;
-    case "frequency":
-      return e.minutes ? `${e.value} times in ${e.minutes} min` : `${e.value} times`;
-    case "duration":
-      return e.outOf ? `${e.value} of ${e.outOf} min` : `${e.value} min`;
-    case "rating":
-      return `${e.value} – ${RATING_LABELS[e.value] ?? ""}`;
+    case "trials":
+      return e.total ? `${e.correct} of ${e.total} correct (${Math.round(e.value)}%)` : `${Math.round(e.value)}%`;
+    case "accuracy":
+      return `${Math.round(e.value)}%`;
+    case "rubric":
+      return `${e.value} – ${RUBRIC_LABELS[e.value] ?? ""}`;
     default:
-      return String(e.value);
+      return withUnit(o, e.value);
   }
 }
 
@@ -123,14 +118,7 @@ function objectiveLine(o: Objective, entries: Entry[], r: Range, status: Status,
   const inP = inRange(entries, r);
   const name = (ff && o.familyLanguage ? o.familyLanguage : o.description).replace(/\.\s*$/, "");
   const label = STATUS_LABELS[status];
-  if (o.method === "observation") {
-    if (!inP.length) return `${name}: No observations were recorded this period. Status: ${label}.`;
-    const last = inP[inP.length - 1];
-    return ff
-      ? `${name}: Teachers wrote down ${inP.length} observations. The latest one (${fmtDate(last.date)}) says: "${last.text}". Status: ${label}.`
-      : `${name}: Observed ${inP.length} times this period. Most recent observation (${fmtDate(last.date)}): "${last.text}". Status: ${label}.`;
-  }
-  const vals = inP.filter((e) => e.value != null).map((e) => e.value as number);
+  const vals = inP.map((e) => e.value);
   if (!vals.length)
     return `${name}: No results were recorded this period (baseline ${fmtNum(o, o.baseline)}, target ${fmtNum(o, o.target)}). Status: ${label}.`;
   const low = Math.min(...vals), high = Math.max(...vals), last = vals[vals.length - 1];

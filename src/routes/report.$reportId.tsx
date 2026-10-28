@@ -119,11 +119,9 @@ function ReportPage() {
                 </div>
                 {v.objectives.map(({ o, entries: oe, status }) => {
                   const inP = inRange(oe, range);
-                  const vals = inP.filter((e) => e.value != null).map((e) => e.value as number);
+                  const vals = inP.map((e) => e.value);
                   const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-                  const stats: [string, string][] = o.method === "observation"
-                    ? [["Observations", String(inP.length)], ["Most recent", inP.at(-1)?.text ?? "—"]]
-                    : [["Baseline", fmtNum(o, o.baseline)], ["Target", fmtNum(o, o.target)], ["Data points", String(vals.length)],
+                  const stats: [string, string][] = [["Baseline", fmtNum(o, o.baseline)], ["Target", fmtNum(o, o.target)], ["Data points", String(vals.length)],
                       ["First", inP[0] ? formatEntryValue(o, inP[0]) : "—"], ["Most recent", inP.at(-1) ? formatEntryValue(o, inP.at(-1)!) : "—"], ["Average", fmtNum(o, avg)]];
                   return (
                     <div key={o.id} className="rounded-xl border p-4">
@@ -132,9 +130,9 @@ function ReportPage() {
                         <StatusBadge status={status} />
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-6">
-                        {stats.map(([k, val]) => <div key={k} className={o.method === "observation" && k === "Most recent" ? "col-span-2 sm:col-span-5" : ""}><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{val}</dd></div>)}
+                        {stats.map(([k, val]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{val}</dd></div>)}
                       </dl>
-                      {o.method !== "observation" && <div className="mt-3"><GoalChart goal={o} entries={inP} height={170} compact /></div>}
+                      <div className="mt-3"><GoalChart goal={o} entries={inP} height={170} compact /></div>
                     </div>
                   );
                 })}

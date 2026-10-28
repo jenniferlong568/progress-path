@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { Entry, Goal, Objective, Report, ReportingPeriod, Role, Student } from "./types";
 import { buildSeed, type SeedData } from "./seed";
 import { periodForDate } from "./dates";
+import { migrateV1, migrateV2, type Migrated } from "./migrate";
 
 export interface DataDialogState {
   open: boolean;
@@ -21,6 +22,8 @@ interface State extends SeedData {
   tourOpen: boolean;
   tourStep: number;
   tourSnapshot: Snapshot | null;
+  /** What the last upgrade of saved data did, shown in Settings. */
+  migrationNote: string;
   dataDialog: DataDialogState;
   unavailable: boolean;
   setUnavailable: (o: boolean) => void;
@@ -47,6 +50,45 @@ interface State extends SeedData {
   resetDemo: () => void;
 }
 
+const STORAGE_KEY = "progresspath-v3";
+const LEGACY_KEYS = { v2: "progresspath-demo-v2", v1: "goalpost-demo-v1" };
+
+export function describeMigration(m: Pick<Migrated, "movedFromGoals" | "observationsConverted">): string {
+  const parts: string[] = [];
+  if (m.movedFromGoals) parts.push(`moved ${m.movedFromGoals} evidence ${m.movedFromGoals === 1 ? "record" : "records"} from goals into a default objective for each goal`);
+  if (m.observationsConverted) parts.push(`turned ${m.observationsConverted} text-only observation ${m.observationsConverted === 1 ? "note" : "notes"} into frequency counts (the text is kept in Notes)`);
+  return parts.length ? `Your saved data was updated: ${parts.join("; ")}.` : "Your saved data was updated to the new format. No records needed moving.";
+}
+
+/**
+ * Copies data saved by an earlier version into the current format, once, before the store
+ * loads. The old copy is left in place as a backup. Returns a note when something was upgraded.
+ */
+export function upgradeSavedData(): string | null {
+  try {
+    if (localStorage.getItem(STORAGE_KEY)) return null;
+    const v2 = localStorage.getItem(LEGACY_KEYS.v2);
+    const raw = v2 ?? localStorage.getItem(LEGACY_KEYS.v1);
+    if (!raw) return null;
+    const old = JSON.parse(raw).state ?? {};
+    // A tour in progress holds the teacher's own data in its snapshot.
+    const src = old.tourSnapshot ?? old;
+    const m = v2 ? migrateV2(src) : migrateV1(src);
+    const base = fresh();
+    const periods = m.periods?.length ? m.periods : base.periods;
+    const note = describeMigration(m);
+    const state = {
+      students: m.students, goals: m.goals, objectives: m.objectives, entries: m.entries, reports: m.reports, periods,
+      currentPeriodId: periods.some((p) => p.id === src.currentPeriodId) ? src.currentPeriodId : (periodForDate(periods)?.id ?? ""),
+      role: src.role ?? old.role ?? "case_manager", tourDone: !!old.tourDone, tourSnapshot: null, migrationNote: note,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 3 }));
+    return note;
+  } catch {
+    return null;
+  }
+}
+
 export const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function fresh() {
@@ -63,6 +105,7 @@ export const useStore = create<State>()(
       tourOpen: false,
       tourStep: 0,
       tourSnapshot: null,
+      migrationNote: "",
       dataDialog: { open: false },
       unavailable: false,
       setUnavailable: (unavailable) => set({ unavailable }),
@@ -136,11 +179,12 @@ export const useStore = create<State>()(
       resetDemo: () => set({ ...fresh(), role: "case_manager" }),
     }),
     {
-      name: "progresspath-demo-v2",
+      name: STORAGE_KEY,
+      version: 3,
       skipHydration: true,
       partialize: (s) => ({
         students: s.students, goals: s.goals, objectives: s.objectives, entries: s.entries, reports: s.reports,
-        periods: s.periods, currentPeriodId: s.currentPeriodId, role: s.role, tourDone: s.tourDone, tourSnapshot: s.tourSnapshot,
+        periods: s.periods, currentPeriodId: s.currentPeriodId, role: s.role, tourDone: s.tourDone, tourSnapshot: s.tourSnapshot, migrationNote: s.migrationNote,
       }),
     },
   ),
