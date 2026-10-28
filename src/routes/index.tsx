@@ -64,7 +64,7 @@ function Dashboard() {
           </p>
         </div>
         {role === "case_manager" && (
-          <Button size="lg" onClick={() => setAdding(true)}>
+          <Button size="lg" onClick={() => setAdding(true)} data-tour="add-student">
             <UserPlus className="size-5" aria-hidden="true" /> Add student
           </Button>
         )}

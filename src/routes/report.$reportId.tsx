@@ -98,13 +98,13 @@ function ReportPage() {
     <div>
       <Crumbs items={[{ label: "Caseload", to: "/" }, { label: student.initials, to: "/student/$studentId", params: { studentId: student.id } }, { label: r.title }]} />
 
-      <section aria-labelledby="settings-h" className="no-print mb-6 space-y-4 rounded-2xl border bg-accent/40 p-5">
+      <section aria-labelledby="settings-h" data-tour="report-settings" className="no-print mb-6 space-y-4 rounded-2xl border bg-accent/40 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 id="settings-h" className="text-2xl font-bold">{r.title}</h1>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => save("draft")}><Save className="size-4" aria-hidden="true" /> Save draft</Button>
             <Button variant="outline" onClick={() => save("final")}>Mark final</Button>
-            <Button onClick={() => { save(r.status, true); window.print(); }}><Printer className="size-4" aria-hidden="true" /> Print progress report</Button>
+            <Button onClick={() => { save(r.status, true); window.print(); }} data-tour="print-report"><Printer className="size-4" aria-hidden="true" /> Print progress report</Button>
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-4">
@@ -158,7 +158,7 @@ function ReportPage() {
           </ul>
         </div>
       )}
-      <article lang={lang} className="report-doc space-y-6 rounded-2xl border bg-card p-6 print:border-0 print:p-0" aria-label={s.report.title}>
+      <article lang={lang} data-tour="report-doc" className="report-doc space-y-6 rounded-2xl border bg-card p-6 print:border-0 print:p-0" aria-label={s.report.title}>
         <ReportHeader r={current} student={student} periodName={s.periodName(periodName)} s={s} onChange={update} />
         {lang === "es" && (
           <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground print:border-black">

@@ -110,7 +110,7 @@ function StudentPage() {
         <TabsContent value="goals" className="mt-6 space-y-4">
           {!readOnly && (
             <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setGoalForm({ open: true })}><Plus className="size-4" aria-hidden="true" /> Add goal</Button>
+              <Button variant="outline" onClick={() => setGoalForm({ open: true })} data-tour="add-goal"><Plus className="size-4" aria-hidden="true" /> Add goal</Button>
             </div>
           )}
           {goals.length === 0 && <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">No goals yet. Add the first goal from the IEP.</p>}
@@ -140,7 +140,7 @@ function StudentPage() {
                         <Button size="sm" onClick={() => setStatementGoal(g)}>
                           <FileText className="size-4" aria-hidden="true" /> Generate progress statement
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => setObjForm({ open: true, goalId: g.id })}>
+                        <Button size="sm" variant="outline" onClick={() => setObjForm({ open: true, goalId: g.id })} data-tour={`add-objective-${g.id}`}>
                           <Plus className="size-4" aria-hidden="true" /> Add objective
                         </Button>
                       </>
