@@ -139,7 +139,11 @@ export interface ReportingPeriod {
 
 export interface ReportSection {
   goalId: string;
+  /** The progress statement (narrative), editable by the teacher. */
   summary: string;
+  /** "family" (default) or "teacher" wording */
+  version?: "family" | "teacher";
+  /** Notes or next steps for this goal */
   comments: string;
 }
 

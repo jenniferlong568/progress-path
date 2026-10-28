@@ -1,5 +1,5 @@
 import { parseISO } from "date-fns";
-import type { Entry, Goal, Objective, Student } from "./types";
+import type { Entry, Goal, Objective } from "./types";
 import { RUBRIC_LABELS, isPercent } from "./types";
 import { fmtDate, todayISO } from "./dates";
 import { STATUS_CONFIG } from "./status-config";
@@ -177,44 +177,24 @@ export function isLink(s: string) {
   return /^https?:\/\/\S+$/i.test(s.trim());
 }
 
-function objectiveLine(o: Objective, entries: Entry[], r: Range, status: Status, initials: string, ff: boolean): string {
-  const inP = inRange(entries, r);
-  const name = (ff && o.familyLanguage ? o.familyLanguage : o.description).replace(/\.\s*$/, "");
-  const label = STATUS_LABELS[status];
-  const vals = inP.map((e) => e.value);
-  if (!vals.length)
-    return `${name}: No results were recorded this period (baseline ${fmtNum(o, o.baseline)}, target ${fmtNum(o, o.target)}). Status: ${label}.`;
-  const low = Math.min(...vals), high = Math.max(...vals), last = vals[vals.length - 1];
-  if (ff)
-    return `${name}: We checked this ${vals.length} times. Scores went from ${fmtNum(o, low)} to ${withUnit(o, high)}. The latest score was ${withUnit(o, last)}. ${initials} started at ${fmtNum(o, o.baseline)} and is working toward ${fmtNum(o, o.target)}. Status: ${label}.`;
-  return `${name}: Assessed ${vals.length} times this period. Results ranged from ${fmtNum(o, low)} to ${withUnit(o, high)}. Most recent result: ${withUnit(o, last)} (baseline ${fmtNum(o, o.baseline)}, target ${fmtNum(o, o.target)}). Status: ${label}.`;
-}
+export type Trend = "improving" | "steady" | "declining" | "unknown";
 
-/** Template-only progress statement for one goal, built from recorded data. */
-export function goalStatement(
-  student: Student,
-  objs: ObjectiveView[],
-  r: Range,
-  familyFriendly = false,
-  today = todayISO(),
-): string {
-  if (!objs.length) return `No objectives have been added to this goal yet.`;
-  const withStatus = objs.map((x) => ({ ...x, status: objectiveStatus(x.o, x.entries, r, today) }));
-  const lines = withStatus.map((x) => objectiveLine(x.o, x.entries, r, x.status, student.initials, familyFriendly));
-  const met = withStatus.filter((x) => x.status === "met").length;
-  const on = withStatus.filter((x) => x.status === "on_track").length;
-  const slightly = withStatus.filter((x) => x.status === "slightly_below").length;
-  const critical = withStatus.filter((x) => x.status === "critically_below").length;
-  const below = slightly + critical;
-  const more = withStatus.filter((x) => x.status === "needs_data").length;
-  const total = withStatus.length;
-  let overall = familyFriendly
-    ? `Overall: ${student.initials} has reached ${met} of ${total} steps for this goal and is on track with ${on}.`
-    : `${student.initials} has met ${met} of ${total} objectives and is on track in ${on} for this goal.`;
-  const extra: string[] = [];
-  if (slightly) extra.push(`${slightly} ${slightly === 1 ? "is" : "are"} slightly below expected progress`);
-  if (critical) extra.push(`${critical} ${critical === 1 ? "is" : "are"} critically below expected progress`);
-  if (more) extra.push(`${more} ${more === 1 ? "needs" : "need"} more data`);
-  if (extra.length) overall += familyFriendly ? ` We are still working on ${below + more}.` : ` Of the others, ${extra.join(", ")}.`;
-  return [...lines, overall].join("\n\n");
+/**
+ * Direction of recent results: the slope of a straight line through them, compared with
+ * the planned change from baseline to target. Needs at least 3 results.
+ */
+export function trendOf(o: Objective, inPeriod: Entry[]): Trend {
+  if (inPeriod.length < 3) return "unknown";
+  const xs = inPeriod.map((e) => parseISO(e.date).getTime() / 86400000);
+  const ys = inPeriod.map((e) => e.value);
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  if (den === 0) return "steady";
+  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / den; // per day
+  const span = Math.abs(o.target - o.baseline) || Math.abs(my) || 1;
+  const better = (o.target >= o.baseline ? 1 : -1) * slope * 30; // change per month, positive = better
+  if (better > 0.03 * span) return "improving";
+  if (better < -0.03 * span) return "declining";
+  return "steady";
 }

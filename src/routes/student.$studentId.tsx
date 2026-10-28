@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Download, FilePlus2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { Download, FilePlus2, FileText, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useCurrentPeriod, useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
 import { explainGoal, formatEntryValue, goalView, sortByDate } from "@/lib/stats";
@@ -13,6 +13,7 @@ import { AtAGlance, StatusBadge } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
 import { ObjectivePanel } from "@/components/ObjectivePanel";
 import { StudentForm } from "@/components/StudentForm";
+import { StatementDialog } from "@/components/StatementDialog";
 import { Crumbs } from "@/components/Crumbs";
 import { NativeSelect } from "@/components/Field";
 import { SourceTag } from "@/components/EntryList";
@@ -43,6 +44,7 @@ function StudentPage() {
   const period = useCurrentPeriod();
   const navigate = useNavigate();
   const [editingStudent, setEditingStudent] = useState(false);
+  const [statementGoal, setStatementGoal] = useState<Goal | null>(null);
   const [goalForm, setGoalForm] = useState<{ open: boolean; goal?: Goal }>({ open: false });
   const [objForm, setObjForm] = useState<{ open: boolean; goalId?: string; objective?: Objective }>({ open: false });
   const goals = useMemo(() => allGoals.filter((g) => g.studentId === studentId), [allGoals, studentId]);
@@ -147,12 +149,15 @@ function StudentPage() {
                         <Button size="sm" variant="ghost" onClick={() => setGoalForm({ open: true, goal: g })} aria-label={`Edit ${g.area} goal`}>
                           <Pencil className="size-4" aria-hidden="true" /> Edit
                         </Button>
+                        <Button size="sm" onClick={() => setStatementGoal(g)}>
+                          <FileText className="size-4" aria-hidden="true" /> Generate progress statement
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => setObjForm({ open: true, goalId: g.id })}>
                           <Plus className="size-4" aria-hidden="true" /> Add objective
                         </Button>
                       </>
                     )}
-                    <Button size="sm" asChild><Link to="/goal/$goalId" params={{ goalId: g.id }}>Open goal</Link></Button>
+                    <Button size="sm" variant="outline" asChild><Link to="/goal/$goalId" params={{ goalId: g.id }}>Open goal</Link></Button>
                   </div>
                 </div>
                 <div className="mt-4 space-y-2">
@@ -210,6 +215,7 @@ function StudentPage() {
         onClose={() => setGoalForm({ open: false })}
         onCreated={(id) => navigate({ to: "/goal/$goalId", params: { goalId: id } })}
       />
+      {statementGoal && <StatementDialog goal={statementGoal} open onClose={() => setStatementGoal(null)} />}
       <StudentForm open={editingStudent} student={student} onClose={() => setEditingStudent(false)} />
       <ObjectiveForm open={objForm.open} objective={objForm.objective} goalId={objForm.goalId ?? ""} onClose={() => setObjForm({ open: false })} />
     </div>

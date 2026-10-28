@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { useCurrentPeriod, useStore } from "@/lib/store";
 import { explainGoal, goalView } from "@/lib/stats";
 import type { Objective } from "@/lib/types";
-import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -13,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Crumbs } from "@/components/Crumbs";
 import { ObjectivePanel } from "@/components/ObjectivePanel";
+import { StatementDialog } from "@/components/StatementDialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
 
@@ -35,11 +35,11 @@ function GoalPage() {
   const objectives = useStore((s) => s.objectives);
   const entries = useStore((s) => s.entries);
   const role = useStore((s) => s.role);
-  const saveReport = useStore((s) => s.saveReport);
   const deleteGoal = useStore((s) => s.deleteGoal);
   const period = useCurrentPeriod();
   const navigate = useNavigate();
   const [editingGoal, setEditingGoal] = useState(false);
+  const [statementOpen, setStatementOpen] = useState(false);
   const [deletingGoal, setDeletingGoal] = useState(false);
   const [objForm, setObjForm] = useState<{ open: boolean; objective?: Objective }>({ open: false });
   const view = useMemo(() => (goal ? goalView(goal, objectives, entries, period) : null), [goal, objectives, entries, period]);
@@ -52,13 +52,6 @@ function GoalPage() {
         <Button asChild className="mt-6"><Link to="/">Back to caseload</Link></Button>
       </div>
     );
-  }
-
-  function generateStatement() {
-    const r = newReport(student!.id, [goalId], period);
-    r.title = `${goal!.area} progress statement — ${period.name}`;
-    saveReport(r);
-    navigate({ to: "/report/$reportId", params: { reportId: r.id } });
   }
 
   return (
@@ -75,7 +68,7 @@ function GoalPage() {
         <div className="no-print mt-5 flex flex-wrap gap-2">
           {!readOnly && (
             <>
-              <Button onClick={generateStatement} data-tour="generate-statement"><FileText className="size-4" aria-hidden="true" /> Generate progress statement</Button>
+              <Button onClick={() => setStatementOpen(true)} data-tour="generate-statement"><FileText className="size-4" aria-hidden="true" /> Generate progress statement</Button>
               <Button variant="outline" onClick={() => setObjForm({ open: true })} data-tour="add-objective"><Plus className="size-4" aria-hidden="true" /> Add objective</Button>
               <Button variant="ghost" onClick={() => setEditingGoal(true)}><Pencil className="size-4" aria-hidden="true" /> Edit goal</Button>
               <Button variant="ghost" onClick={() => setDeletingGoal(true)}><Trash2 className="size-4" aria-hidden="true" /> Delete goal</Button>
@@ -94,6 +87,7 @@ function GoalPage() {
         ))}
       </div>
 
+      <StatementDialog goal={goal} open={statementOpen} onClose={() => setStatementOpen(false)} />
       <GoalForm open={editingGoal} onClose={() => setEditingGoal(false)} studentId={student.id} goal={goal} />
       <ObjectiveForm open={objForm.open} objective={objForm.objective} goalId={goalId} onClose={() => setObjForm({ open: false })} />
       <AlertDialog open={deletingGoal} onOpenChange={setDeletingGoal}>

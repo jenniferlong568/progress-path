@@ -4,7 +4,8 @@ import { Printer, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import { fmtDate, todayISO } from "@/lib/dates";
-import { formatEntryValue, fmtNum, explainGoal, explainObjective, goalStatement, goalView, inRange } from "@/lib/stats";
+import { formatEntryValue, fmtNum, explainGoal, explainObjective, goalView, inRange } from "@/lib/stats";
+import { goalStatement } from "@/lib/statement";
 import type { Report } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,8 @@ function ReportPage() {
     rep.goalIds.filter((id) => goals.some((g) => g.id === id)).map((id) => {
       const old = rep.sections.find((s) => s.goalId === id);
       const v = goalView(goals.find((g) => g.id === id)!, objectives, entries, { start: rep.start, end: rep.end });
-      return { goalId: id, summary: goalStatement(student, v.objectives, { start: rep.start, end: rep.end }, ff), comments: old?.comments ?? "" };
+      const version = ff ? "family" as const : "teacher" as const;
+      return { goalId: id, summary: goalStatement(student, v, { start: rep.start, end: rep.end }, { version, periodName: periods.find((p) => p.id === rep.periodId)?.name ?? "this period" }), version, comments: old?.comments ?? "" };
     });
   const save = (status: Report["status"] = r.status) => {
     const next = { ...r, status, updatedAt: todayISO() };

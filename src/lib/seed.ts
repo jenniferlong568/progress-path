@@ -81,7 +81,7 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
         area: "Reading", description: "Will read and spell grade-level words.",
         family: "Reading and spelling words for second grade.",
         objectives: [
-          { description: "Will read a grade-level passage at 50 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 30, target: 50, shows: "critically_below", family: "Reading out loud — about 50 correct words in one minute.", evidence: ["1-minute timed reading", "Fluency probe"], source: "Curriculum-based measure" },
+          { description: "Will read a grade-level passage at 50 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 12, target: 50, shows: "critically_below", family: "Reading out loud — about 50 correct words in one minute.", evidence: ["1-minute timed reading", "Fluency probe"], source: "Curriculum-based measure" },
           { description: "Will spell high-frequency words with 85% accuracy.", method: "accuracy", baseline: 40, target: 85, shows: "slightly_below", family: "Spelling common words correctly.", evidence: ["Weekly spelling check", "Dictation sentences"], source: "Classroom assessment" },
         ],
       },
@@ -171,7 +171,7 @@ const STORED = [
 const FACTORS: Partial<Record<Status, number[]>> = {
   on_track: [1.05, 1, 1.1, 0.97, 1.15, 1.2, 1.3, 1.5],
   slightly_below: [0.8, 0.84, 0.76, 0.82, 0.78, 0.87, 0.73],
-  critically_below: [0.5, 0.55, 0.45, 0.6, 0.4, 0.65, 0.3],
+  critically_below: [0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.3],
 };
 
 /** Rounds a value the way the method records it. */
@@ -269,8 +269,10 @@ function makeEntries(o: Objective, spec: ObjSpec, offset: number, period: Report
   let best: Entry[] = [];
   for (const f of factors) {
     const wiggle = (k: number) => 1 + 0.04 * ((k % 3) - 1);
+    // Critically below: results stay flat, so the demo also shows "Not making progress".
+    const at = (d: string) => (spec.shows === "critically_below" ? expectedAt(asOf) : expectedAt(d));
     const list = build((d, k) => {
-      const v = (lower ? expectedAt(d) / f : expectedAt(d) * f) * wiggle(k);
+      const v = (lower ? at(d) / f : at(d) * f) * wiggle(k);
       return k === dates.length - 1 ? short(v) : v;
     });
     if (!best.length) best = list;
