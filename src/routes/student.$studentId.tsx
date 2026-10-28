@@ -10,8 +10,8 @@ import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Sparkline } from "@/components/GoalChart";
-import { GoalForm } from "@/components/GoalForm";
+import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
+import { ObjectivePanel } from "@/components/ObjectivePanel";
 import { Crumbs } from "@/components/Crumbs";
 import { NativeSelect } from "@/components/Field";
 import { SourceTag } from "@/components/EntryList";
@@ -42,6 +42,7 @@ function StudentPage() {
   const period = useCurrentPeriod();
   const navigate = useNavigate();
   const [goalForm, setGoalForm] = useState<{ open: boolean; goal?: Goal }>({ open: false });
+  const [objForm, setObjForm] = useState<{ open: boolean; goalId?: string; objective?: Objective }>({ open: false });
   const goals = useMemo(() => allGoals.filter((g) => g.studentId === studentId), [allGoals, studentId]);
   const objectives = useMemo(() => allObjectives.filter((o) => goals.some((g) => g.id === o.goalId)), [allObjectives, goals]);
   const entries = useMemo(() => allEntries.filter((e) => objectives.some((o) => o.id === e.objectiveId)), [allEntries, objectives]);
@@ -120,37 +121,40 @@ function StudentPage() {
           {goals.map((g) => {
             const v = goalView(g, objectives, entries, period);
             return (
-              <article key={g.id} className="rounded-2xl border bg-card p-5">
+              <article key={g.id} className="rounded-2xl border bg-card p-5" aria-labelledby={`goal-h-${g.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">{g.area}</span>
                       <StatusBadge status={v.status} />
                     </div>
-                    <h2 className="mt-2 text-lg font-semibold">
+                    <h2 id={`goal-h-${g.id}`} className="mt-2 text-lg font-semibold">
                       <Link to="/goal/$goalId" params={{ goalId: g.id }} className="underline-offset-4 hover:text-primary hover:underline">
                         {g.description}
                       </Link>
                     </h2>
-                    <ul className="mt-3 space-y-2" aria-label="Objectives">
-                      {v.objectives.map(({ o, entries: oe, status }) => (
-                        <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/60 px-3 py-2">
-                          <span className="min-w-0 flex-1 text-sm">{o.description}</span>
-                          <Sparkline goal={o} entries={oe} />
-                          <StatusBadge status={status} />
-                        </li>
-                      ))}
-                      {v.objectives.length === 0 && <li className="text-sm text-muted-foreground">No objectives yet.</li>}
-                    </ul>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap gap-1">
                     {!readOnly && (
-                      <Button size="sm" variant="ghost" onClick={() => setGoalForm({ open: true, goal: g })} aria-label={`Edit ${g.area} goal`}>
-                        <Pencil className="size-4" aria-hidden="true" /> Edit
-                      </Button>
+                      <>
+                        <Button size="sm" variant="ghost" onClick={() => setGoalForm({ open: true, goal: g })} aria-label={`Edit ${g.area} goal`}>
+                          <Pencil className="size-4" aria-hidden="true" /> Edit
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setObjForm({ open: true, goalId: g.id })}>
+                          <Plus className="size-4" aria-hidden="true" /> Add objective
+                        </Button>
+                      </>
                     )}
                     <Button size="sm" asChild><Link to="/goal/$goalId" params={{ goalId: g.id }}>Open goal</Link></Button>
                   </div>
+                </div>
+                <div className="mt-4 space-y-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground">Objectives ({v.objectives.length})</h3>
+                  {v.objectives.map(({ o, entries: oe, status }, i) => (
+                    <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} status={status} readOnly={readOnly}
+                      studentInitials={student.initials} onEdit={() => setObjForm({ open: true, goalId: g.id, objective: o })} />
+                  ))}
+                  {v.objectives.length === 0 && <p className="text-sm text-muted-foreground">No objectives yet. Add the short-term steps toward this goal.</p>}
                 </div>
               </article>
             );
@@ -199,6 +203,7 @@ function StudentPage() {
         onClose={() => setGoalForm({ open: false })}
         onCreated={(id) => navigate({ to: "/goal/$goalId", params: { goalId: id } })}
       />
+      <ObjectiveForm open={objForm.open} objective={objForm.objective} goalId={objForm.goalId ?? ""} onClose={() => setObjForm({ open: false })} />
     </div>
   );
 }

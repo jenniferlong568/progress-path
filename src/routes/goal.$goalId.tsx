@@ -1,13 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ClipboardPlus, Download, FileText, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrentPeriod, useStore } from "@/lib/store";
-import { fmtDate } from "@/lib/dates";
-import { goalView, sortByDate, withUnit } from "@/lib/stats";
-import { METHOD_LABELS, type Entry, type Objective } from "@/lib/types";
-import { downloadFile, safeName, toCSV } from "@/lib/csv";
-import { resultLabel } from "@/lib/measure";
+import { goalView } from "@/lib/stats";
+import type { Objective } from "@/lib/types";
 import { newReport } from "@/lib/reports";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,11 +12,9 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Crumbs } from "@/components/Crumbs";
-import { GoalChart } from "@/components/GoalChart";
-import { EntryTable } from "@/components/EntryList";
+import { ObjectivePanel } from "@/components/ObjectivePanel";
 import { StatusBadge, StatusInfo } from "@/components/StatusBadge";
 import { GoalForm, ObjectiveForm } from "@/components/GoalForm";
-import type { Status } from "@/lib/stats";
 
 export const Route = createFileRoute("/goal/$goalId")({
   head: () => ({
@@ -90,12 +85,12 @@ function GoalPage() {
         </div>
       </header>
 
-      <div className="space-y-6" data-tour="objective-cards">
+      <div className="space-y-4" data-tour="objective-cards">
         {view.objectives.length === 0 && (
           <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">No objectives yet. Add the short-term steps from the IEP.</p>
         )}
         {view.objectives.map(({ o, entries: oe, status }, i) => (
-          <ObjectiveCard key={o.id} n={i + 1} objective={o} entries={oe} status={status} readOnly={readOnly}
+          <ObjectivePanel key={o.id} n={i + 1} objective={o} entries={oe} status={status} readOnly={readOnly} defaultOpen
             studentInitials={student.initials} onEdit={() => setObjForm({ open: true, objective: o })} />
         ))}
       </div>
@@ -119,81 +114,5 @@ function GoalPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function ObjectiveCard({ n, objective: o, entries, status, readOnly, studentInitials, onEdit }: {
-  n: number; objective: Objective; entries: Entry[]; status: Status; readOnly: boolean; studentInitials: string; onEdit: () => void;
-}) {
-  const openData = useStore((s) => s.openData);
-  const deleteObjective = useStore((s) => s.deleteObjective);
-  const [deleting, setDeleting] = useState(false);
-  const tableId = `table-${o.id}`;
-
-  function exportCSV() {
-    const head = ["Date", resultLabel(o), "Correct responses", "Total trials", "Evidence source", "Description", "Where stored", "Notes"];
-    const rows = sortByDate(entries).map((e) => [
-      e.date, Math.round(e.value * 10) / 10, e.correct, e.total, e.source, e.description, e.storedAt, e.notes,
-    ]);
-    downloadFile(`${safeName(studentInitials)}_objective_${n}.csv`, toCSV([head, ...rows]));
-  }
-
-  return (
-    <section aria-labelledby={`obj-h-${o.id}`} className="print-avoid rounded-2xl border bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-muted-foreground">Objective {n}</span>
-            <StatusBadge status={status} />
-          </div>
-          <h2 id={`obj-h-${o.id}`} className="mt-1 text-lg font-semibold">{o.description}</h2>
-          <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <div><dt className="inline text-muted-foreground">Measured by: </dt><dd className="inline">{METHOD_LABELS[o.method]}</dd></div>
-            <div><dt className="inline text-muted-foreground">Baseline: </dt><dd className="inline">{withUnit(o, o.baseline)} ({fmtDate(o.baselineDate)})</dd></div>
-            <div><dt className="inline text-muted-foreground">Target: </dt><dd className="inline">{withUnit(o, o.target)} by {fmtDate(o.targetDate)}</dd></div>
-          </dl>
-        </div>
-        <div className="no-print flex flex-wrap gap-2">
-          {!readOnly && (
-            <Button onClick={() => openData({ objectiveId: o.id })} data-tour={`add-evidence-${o.id}`}>
-              <ClipboardPlus className="size-4" aria-hidden="true" /> Add evidence
-            </Button>
-          )}
-          <Button variant="outline" asChild data-tour={`tracker-${o.id}`}>
-            <Link to="/tracker/$objectiveId" params={{ objectiveId: o.id }}><Printer className="size-4" aria-hidden="true" /> Print tracker</Link>
-          </Button>
-          <Button variant="outline" onClick={exportCSV}><Download className="size-4" aria-hidden="true" /> Export CSV</Button>
-          {!readOnly && (
-            <>
-              <Button variant="ghost" size="icon" aria-label={`Edit objective ${n}`} onClick={onEdit}><Pencil className="size-4" /></Button>
-              <Button variant="ghost" size="icon" aria-label={`Delete objective ${n}`} onClick={() => setDeleting(true)}><Trash2 className="size-4" /></Button>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <GoalChart goal={o} entries={entries} tableId={tableId} height={260} />
-      </div>
-      <div className="mt-4">
-        <h3 className="sr-only">Evidence table</h3>
-        <EntryTable objective={o} entries={entries} readOnly={readOnly} id={tableId} />
-      </div>
-
-      <AlertDialog open={deleting} onOpenChange={setDeleting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete objective {n}?</AlertDialogTitle>
-            <AlertDialogDescription>The objective and its {entries.length} evidence entries will be removed. This can't be undone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { deleteObjective(o.id); toast.success("Objective deleted"); }}>
-              Delete objective
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
   );
 }

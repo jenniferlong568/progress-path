@@ -12,7 +12,7 @@ import {
 } from "@/lib/types";
 import { addDaysISO, todayISO } from "@/lib/dates";
 
-const FAMILY_HINT = "Plain words for families, used in the family-friendly version of reports.";
+const FAMILY_HINT = "How you would explain this to a family, without jargon. Used in the family-friendly version of reports.";
 
 /* ---------- Objective fields, shared by "Add goal" and "Add / edit objective" ---------- */
 

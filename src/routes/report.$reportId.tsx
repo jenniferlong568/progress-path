@@ -151,7 +151,7 @@ function ReportPage() {
           <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-accent/50 p-4">
             <label className="flex items-center gap-3">
               <Switch checked={r.familyFriendly} onCheckedChange={(ff) => setR({ ...r, familyFriendly: ff, sections: build(r, ff) })} />
-              <span><strong>Family-friendly version</strong> <span className="block text-sm text-muted-foreground">Plain language and larger text. Rewrites the statement text.</span></span>
+              <span><strong>Family-friendly version</strong> <span className="block text-sm text-muted-foreground">Uses family-friendly language and larger text. Rewrites the statement text.</span></span>
             </label>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setR({ ...r, sections: build(r) })}>Refill from data</Button>
