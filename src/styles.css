@@ -139,6 +139,11 @@
   .print-break { break-before: page; page-break-before: always; }
   .print-avoid { break-inside: avoid; }
   .print-plain { box-shadow: none !important; border-color: #000 !important; background: white !important; }
+  @page { margin: 0.6in; }
+  body { background: white !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .report-doc { font-size: 11pt; color: #000; }
+  .report-doc .text-muted-foreground { color: #333 !important; }
   a { color: black; text-decoration: none; }
   main { padding: 0 !important; max-width: none !important; }
 }

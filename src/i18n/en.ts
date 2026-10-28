@@ -4,7 +4,7 @@
  */
 import type { Rating } from "@/lib/rating";
 import type { Status, Trend } from "@/lib/stats";
-import type { Goal, Objective } from "@/lib/types";
+import type { Goal, Method, Objective } from "@/lib/types";
 import { fmtDate } from "@/lib/dates";
 
 /** Facts about one objective, already formatted for the language. */
@@ -69,6 +69,47 @@ const en = {
   /** Family version uses the family-friendly wording when there is one. */
   objectiveName: (o: Objective, version: "family" | "teacher") => (version === "family" && o.familyLanguage ? o.familyLanguage : o.description),
   goalName: (g: Goal, version: "family" | "teacher") => (version === "family" && g.familyLanguage ? g.familyLanguage : g.description),
+
+  /** Fixed labels on the printable progress report. */
+  report: {
+    title: "IEP Progress Report",
+    student: "Student (initials)",
+    grade: "Grade",
+    schoolYear: "School year",
+    period: "Reporting period",
+    reportDate: "Date of report",
+    caseManager: "Case manager / teacher",
+    annualGoal: (n: number, area: string) => `Annual goal ${n}: ${area}`,
+    inFamilyWords: "In everyday words",
+    measuredBy: "Measured by",
+    rating: "Progress rating",
+    objectives: "Objectives",
+    objective: "Objective",
+    baseline: "Baseline",
+    target: "Target",
+    current: "Current performance",
+    dataPoints: "Data points",
+    status: "Status",
+    latestAndAverage: (latest: string, average: string) => `${latest} most recent; ${average} average`,
+    noData: "No data this period",
+    statement: "Progress statement",
+    goalNotes: "Notes / next steps for this goal",
+    notes: "Notes or next steps",
+    signature: "Case manager / teacher signature",
+    date: "Date",
+    gradeValue: (g: number) => (g === 0 ? "Kindergarten" : String(g)),
+  },
+  methods: {
+    accuracy: "Percent accuracy",
+    trials: "Correct responses out of total trials",
+    wpm: "Words per minute",
+    duration: "Minutes on task",
+    frequency: "Frequency count",
+    rubric: "Rubric score (1–4)",
+    number: "Count",
+  } satisfies Record<Method, string>,
+  /** Goal area names (Reading, Math…) */
+  area: (a: string) => a,
 
   /** Written for families: plain words, no jargon. */
   family: {

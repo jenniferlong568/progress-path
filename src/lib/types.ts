@@ -145,6 +145,8 @@ export interface ReportSection {
   version?: "family" | "teacher";
   /** Notes or next steps for this goal */
   comments: string;
+  /** Progress rating chosen by the teacher; when empty the suggested rating is used */
+  rating?: import("./rating").Rating;
 }
 
 export interface Report {
@@ -160,4 +162,10 @@ export interface Report {
   familyFriendly: boolean;
   status: "draft" | "final";
   updatedAt: string;
+  /** Printed on the report; defaults to the student's case manager */
+  teacherName?: string;
+  /** Date printed on the report; defaults to today */
+  reportDate?: string;
+  /** Overall notes or next steps */
+  notes?: string;
 }
