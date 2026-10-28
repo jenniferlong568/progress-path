@@ -32,7 +32,7 @@ function Settings() {
       <Periods />
       <section className="rounded-2xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Viewing as</h2>
-        <p className="mt-1 text-muted-foreground">Demo only: see what other educators see. Gen ed teachers and service providers only see students shared with them, and can't edit.</p>
+        <p className="mt-1 text-muted-foreground">Demo only: preview what other educators would see. Gen ed teachers and service providers see only the sample students assigned to them, and can't edit.</p>
         <fieldset className="mt-4 space-y-2">
           <legend className="sr-only">Role</legend>
           {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (

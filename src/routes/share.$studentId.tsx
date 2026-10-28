@@ -25,7 +25,24 @@ export const Route = createFileRoute("/share/$studentId")({
 
 const SHAREABLE: Role[] = ["gen_ed", "service_provider"];
 
+/** Sharing is switched off in this prototype. Set to true to bring the read-only preview back. */
+const SHARE_ENABLED = false;
+
 function SharePage() {
+  const { studentId } = Route.useParams();
+  if (!SHARE_ENABLED) {
+    return (
+      <div className="py-20 text-center">
+        <h1 className="text-2xl font-semibold">This function is not available at this time.</h1>
+        <p className="mt-2 text-muted-foreground">Sharing a read-only view with other teachers isn't ready in this prototype yet.</p>
+        <Button asChild className="mt-6"><Link to="/student/$studentId" params={{ studentId }}>Back to the student</Link></Button>
+      </div>
+    );
+  }
+  return <SharePreview />;
+}
+
+function SharePreview() {
   const { studentId } = Route.useParams();
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const goals = useStore((s) => s.goals);

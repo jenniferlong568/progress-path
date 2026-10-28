@@ -38,6 +38,7 @@ function StudentPage() {
   const reports = useStore((s) => s.reports);
   const role = useStore((s) => s.role);
   const openData = useStore((s) => s.openData);
+  const setUnavailable = useStore((s) => s.setUnavailable);
   const saveReport = useStore((s) => s.saveReport);
   const deleteReport = useStore((s) => s.deleteReport);
   const period = useCurrentPeriod();
@@ -87,9 +88,8 @@ function StudentPage() {
             {!readOnly && <Button variant="ghost" onClick={() => setEditingStudent(true)}><Pencil className="size-4" aria-hidden="true" /> Edit student</Button>}
             {!readOnly && (
               <>
-                <Button variant="outline" asChild>
-                  <Link to="/share/$studentId" params={{ studentId }}><Share2 className="size-4" aria-hidden="true" /> Share read-only view</Link>
-                </Button>
+                {/* Sharing isn't available in this prototype yet; the button explains that instead of failing. */}
+                <Button variant="outline" onClick={() => setUnavailable(true, "Sharing a read-only view with other teachers isn't ready in this prototype yet.")}><Share2 className="size-4" aria-hidden="true" /> Share with teachers</Button>
                 <Button onClick={() => openData({ studentId })}><Plus className="size-4" aria-hidden="true" /> Add evidence</Button>
               </>
             )}

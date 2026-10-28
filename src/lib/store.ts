@@ -26,7 +26,9 @@ interface State extends SeedData {
   migrationNote: string;
   dataDialog: DataDialogState;
   unavailable: boolean;
-  setUnavailable: (o: boolean) => void;
+  /** Optional second line for the "not available" message */
+  unavailableHint: string;
+  setUnavailable: (o: boolean, hint?: string) => void;
   setRole: (r: Role) => void;
   setCurrentPeriod: (id: string) => void;
   startTour: () => void;
@@ -115,7 +117,8 @@ export const useStore = create<State>()(
       migrationNote: "",
       dataDialog: { open: false },
       unavailable: false,
-      setUnavailable: (unavailable) => set({ unavailable }),
+      unavailableHint: "",
+      setUnavailable: (unavailable, hint = "") => set(unavailable ? { unavailable, unavailableHint: hint } : { unavailable }),
       setRole: (role) => set({ role }),
       setCurrentPeriod: (currentPeriodId) => set({ currentPeriodId }),
       startTour: () => {

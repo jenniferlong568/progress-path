@@ -157,7 +157,7 @@ function ImportPage() {
               <Sheet className="size-8 text-primary" aria-hidden="true" />
               <h2 className="mt-3 text-xl font-semibold">Google Sheets</h2>
               <p className="mt-1 text-muted-foreground">Import straight from a sheet in your Google Drive.</p>
-              <Button variant="outline" className="mt-4" onClick={() => setUnavailable(true)}>Import from Google Sheets</Button>
+              <Button variant="outline" className="mt-4" onClick={() => setUnavailable(true, "You can upload a .csv or .xlsx file instead.")}>Import from Google Sheets</Button>
             </div>
           </div>
           {error && <p className="font-medium text-destructive" role="alert">{error}</p>}
