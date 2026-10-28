@@ -4,7 +4,7 @@
  */
 import type { Objective, Student } from "./types";
 import { isPercent } from "./types";
-import { inRange, trendOf, type GoalView, type Range } from "./stats";
+import { inRange, trendOf, valueIn, type GoalView, type Range } from "./stats";
 import { suggestRating, type Rating } from "./rating";
 import en, { type ObjectiveFacts, type Strings } from "@/i18n/en";
 
@@ -21,17 +21,13 @@ export interface StatementOptions {
 const round = (v: number) => Math.round(v * 10) / 10;
 
 /** A number with its unit, in the given language. */
-export function valueText(o: Objective, v: number, s: Strings = en): string {
-  if (isPercent(o.method)) return `${Math.round(v)}%`;
-  if (o.method === "rubric") return s.rubricValue(String(round(v)));
-  return `${round(v)} ${s.unitOf(o)}`.trim();
-}
+export const valueText = valueIn;
 
 /** Lowest to highest result, with the unit once: "15–17 words correct per minute". */
 function rangeText(o: Objective, low: number, high: number, s: Strings): string {
   if (isPercent(o.method)) return `${Math.round(low)}%–${Math.round(high)}%`;
-  if (o.method === "rubric") return s.rubricValue(`${round(low)}–${round(high)}`);
-  return `${round(low)}–${round(high)} ${s.unitOf(o)}`.trim();
+  if (o.method === "rubric") return s.rubricValue(`${s.num(round(low))}–${s.num(round(high))}`);
+  return `${s.num(round(low))}–${s.num(round(high))} ${s.unitOf(o)}`.trim();
 }
 
 /** The objective's name for the statement. */

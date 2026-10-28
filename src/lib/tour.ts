@@ -31,14 +31,16 @@ export function ensureTourData(stage: Stage) {
     id: TOUR.o1, goalId: TOUR.goal, description: "Will read a grade-level passage at 90 words correct per minute.", method: "wpm",
     unit: "words correct per minute", baseline: 50, baselineDate: yearStart, target: 90, targetDate: yearEnd,
     familyLanguage: "Reading out loud smoothly — about 90 correct words in one minute.",
+    familyLanguageEs: "Leer en voz alta con fluidez, unas 90 palabras correctas en un minuto.", unitEs: "palabras correctas por minuto",
   };
   const o2: Objective = {
     id: TOUR.o2, goalId: TOUR.goal, description: "Will answer questions about a passage with 80% accuracy.", method: "accuracy",
     unit: "% accuracy", baseline: 40, baselineDate: yearStart, target: 80, targetDate: yearEnd,
     familyLanguage: "Answering questions about what was read.",
+    familyLanguageEs: "Contestar preguntas sobre lo que leyó.",
   };
   if (upTo >= 1 && !has(goals, TOUR.goal)) {
-    goals = [...goals, { id: TOUR.goal, studentId: TOUR.student, area: "Reading", description: "Will read grade-level text fluently and understand it.", familyLanguage: "Reading smoothly and understanding what was read." }];
+    goals = [...goals, { id: TOUR.goal, studentId: TOUR.student, area: "Reading", description: "Will read grade-level text fluently and understand it.", familyLanguage: "Reading smoothly and understanding what was read.", familyLanguageEs: "Leer con fluidez y entender lo que lee." }];
     objectives = [...objectives, o1];
   }
   if (upTo >= 2 && !has(objectives, TOUR.o2)) objectives = [...objectives, o2];

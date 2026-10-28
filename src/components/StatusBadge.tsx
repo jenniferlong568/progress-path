@@ -16,12 +16,17 @@ export const STATUS_ICONS = {
 };
 
 /** A status in words with an icon. With `explain`, adds a "How is this calculated?" button. */
-export function StatusBadge({ status, explain, className }: { status: Status; explain?: string[]; className?: string }) {
+export function StatusBadge({ status, explain, className, label, explainTitle = "How is this calculated?" }: {
+  status: Status; explain?: string[]; className?: string;
+  /** Text to show instead of the English label (e.g. on the Spanish report) */
+  label?: string; explainTitle?: string;
+}) {
+  const text = label ?? STATUS_LABELS[status];
   const Icon = STATUS_ICONS[status];
   const badge = (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-medium", STYLES[status], className)}>
       <Icon className="size-4" aria-hidden="true" />
-      {STATUS_LABELS[status]}
+      {text}
     </span>
   );
   if (!explain) return badge;
@@ -31,13 +36,13 @@ export function StatusBadge({ status, explain, className }: { status: Status; ex
       <Popover>
         <PopoverTrigger
           className="relative z-10 inline-flex size-7 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground"
-          aria-label={`How is this calculated? (${STATUS_LABELS[status]})`}
+          aria-label={`${explainTitle} (${text})`}
           onClick={(e) => e.stopPropagation()}
         >
           <Info className="size-4" aria-hidden="true" />
         </PopoverTrigger>
         <PopoverContent className="w-80 text-sm" onClick={(e) => e.stopPropagation()}>
-          <p className="mb-2 font-semibold">How is this calculated?</p>
+          <p className="mb-2 font-semibold">{explainTitle}</p>
           <ul className="space-y-1.5">
             {explain.map((l, i) => <li key={i} className={i === 0 ? "font-medium" : "text-muted-foreground"}>{l}</li>)}
           </ul>

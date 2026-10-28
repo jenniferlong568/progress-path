@@ -62,19 +62,19 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     goals: [
       {
         area: "Math", description: "Will solve multi-step math problems accurately.",
-        family: "Solving math problems with more than one step.",
+        family: "Solving math problems with more than one step.", familyEs: "Resolver problemas de matemáticas de varios pasos.",
         objectives: [
-          { description: "Will set up equations for word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Writing the right number sentence for a story problem.", evidence: ["10-problem practice set", "Small-group check"], source: "Work sample" },
-          { description: "Will compute multi-digit multiplication accurately.", method: "accuracy", baseline: 45, target: 90, shows: "slightly_below", family: "Getting big multiplication problems right.", evidence: ["Timed fact practice", "Unit quiz section B"], source: "Classroom assessment" },
-          { description: "Will check answers using estimation.", method: "trials", baseline: 20, target: 80, shows: "on_track", family: "Checking whether an answer makes sense.", evidence: ["Math journal page", "Exit ticket"], source: "Teacher observation" },
+          { description: "Will set up equations for word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Writing the right number sentence for a story problem.", familyEs: "Escribir la operación correcta para un problema verbal.", evidence: ["10-problem practice set", "Small-group check"], source: "Work sample" },
+          { description: "Will compute multi-digit multiplication accurately.", method: "accuracy", baseline: 45, target: 90, shows: "slightly_below", family: "Getting big multiplication problems right.", familyEs: "Resolver bien multiplicaciones con números grandes.", evidence: ["Timed fact practice", "Unit quiz section B"], source: "Classroom assessment" },
+          { description: "Will check answers using estimation.", method: "trials", baseline: 20, target: 80, shows: "on_track", family: "Checking whether an answer makes sense.", familyEs: "Comprobar si una respuesta tiene sentido.", evidence: ["Math journal page", "Exit ticket"], source: "Teacher observation" },
         ],
       },
       {
         area: "Behavior", description: "Will remain on task during independent work.",
-        family: "Staying focused on work when working alone.",
+        family: "Staying focused on work when working alone.", familyEs: "Mantenerse concentrado(a) al trabajar sin ayuda.",
         objectives: [
-          { description: "Will stay on task during independent work for 15 minutes.", method: "duration", baseline: 4, target: 15, shows: "on_track", family: "Working on their own for 15 minutes.", evidence: ["Timed independent work block", "Interval check during seatwork"], source: "Teacher observation" },
-          { description: "Will need 2 or fewer adult prompts during a 30-minute work block.", method: "frequency", unit: "prompts per 30-minute block", baseline: 8, target: 2, shows: "on_track", family: "Needing fewer reminders from adults.", evidence: ["Tally sheet during work block", "Aide prompt log"], source: "Related service provider" },
+          { description: "Will stay on task during independent work for 15 minutes.", method: "duration", baseline: 4, target: 15, shows: "on_track", family: "Working on their own for 15 minutes.", familyEs: "Trabajar sin ayuda durante 15 minutos.", evidence: ["Timed independent work block", "Interval check during seatwork"], source: "Teacher observation" },
+          { description: "Will need 2 or fewer adult prompts during a 30-minute work block.", method: "frequency", unit: "prompts per 30-minute block", unitEs: "recordatorios por bloque de 30 minutos", baseline: 8, target: 2, shows: "on_track", family: "Needing fewer reminders from adults.", familyEs: "Necesitar menos recordatorios de los adultos.", evidence: ["Tally sheet during work block", "Aide prompt log"], source: "Related service provider" },
         ],
       },
     ],
@@ -84,18 +84,18 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     goals: [
       {
         area: "Reading", description: "Will read and spell grade-level words.",
-        family: "Reading and spelling words for second grade.",
+        family: "Reading and spelling words for second grade.", familyEs: "Leer y escribir palabras de segundo grado.",
         objectives: [
-          { description: "Will read a grade-level passage at 50 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 12, target: 50, shows: "critically_below", family: "Reading out loud — about 50 correct words in one minute.", evidence: ["1-minute timed reading", "Fluency probe"], source: "Curriculum-based measure" },
-          { description: "Will spell high-frequency words with 85% accuracy.", method: "accuracy", baseline: 40, target: 85, shows: "slightly_below", family: "Spelling common words correctly.", evidence: ["Weekly spelling check", "Dictation sentences"], source: "Classroom assessment" },
+          { description: "Will read a grade-level passage at 50 words correct per minute.", method: "wpm", unit: "words correct per minute", unitEs: "palabras correctas por minuto", baseline: 12, target: 50, shows: "critically_below", family: "Reading out loud — about 50 correct words in one minute.", familyEs: "Leer en voz alta, unas 50 palabras correctas en un minuto.", evidence: ["1-minute timed reading", "Fluency probe"], source: "Curriculum-based measure" },
+          { description: "Will spell high-frequency words with 85% accuracy.", method: "accuracy", baseline: 40, target: 85, shows: "slightly_below", family: "Spelling common words correctly.", familyEs: "Escribir correctamente palabras comunes.", evidence: ["Weekly spelling check", "Dictation sentences"], source: "Classroom assessment" },
         ],
       },
       {
         area: "Communication", description: "Will initiate interactions with peers during unstructured time.",
-        family: "Starting conversations and games with classmates.",
+        family: "Starting conversations and games with classmates.", familyEs: "Empezar conversaciones y juegos con sus compañeros.",
         objectives: [
-          { description: "Will start a peer interaction during recess.", method: "frequency", unit: "interactions per week", baseline: 2, target: 10, shows: "on_track", family: "Starting a game or talk with a classmate at recess.", evidence: ["Recess observation", "Lunch observation"], source: "Related service provider" },
-          { description: "Will join a group activity when invited.", method: "frequency", unit: "times joined per week", baseline: 1, target: 5, shows: "on_track", family: "Joining in when friends invite them.", evidence: ["Recess observation", "Free-choice time"], source: "Teacher observation" },
+          { description: "Will start a peer interaction during recess.", method: "frequency", unit: "interactions per week", unitEs: "interacciones por semana", baseline: 2, target: 10, shows: "on_track", family: "Starting a game or talk with a classmate at recess.", familyEs: "Empezar un juego o una conversación con un compañero en el recreo.", evidence: ["Recess observation", "Lunch observation"], source: "Related service provider" },
+          { description: "Will join a group activity when invited.", method: "frequency", unit: "times joined per week", unitEs: "veces que se unió por semana", baseline: 1, target: 5, shows: "on_track", family: "Joining in when friends invite them.", familyEs: "Unirse cuando sus amigos lo invitan.", evidence: ["Recess observation", "Free-choice time"], source: "Teacher observation" },
         ],
       },
     ],
@@ -105,18 +105,18 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     goals: [
       {
         area: "Social skills", description: "Will use a coping strategy when frustrated.",
-        family: "Using a calm-down strategy when upset.",
+        family: "Using a calm-down strategy when upset.", familyEs: "Usar una estrategia para calmarse cuando está molesto(a).",
         objectives: [
-          { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", baseline: 1, target: 5, shows: "on_track", family: "Using deep breaths or a break card when upset.", evidence: ["Weekly check-in chart", "Counselor log"], source: "Related service provider" },
-          { description: "Will return to the task within 5 minutes after calming.", method: "rubric", baseline: 1, target: 3, shows: "needs_data", family: "Getting back to work after calming down.", evidence: ["Classroom observation", "Break log"], source: "Teacher observation" },
+          { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", unitEs: "veces por semana que usó la estrategia", baseline: 1, target: 5, shows: "on_track", family: "Using deep breaths or a break card when upset.", familyEs: "Respirar profundo o usar una tarjeta de descanso cuando está molesto(a).", evidence: ["Weekly check-in chart", "Counselor log"], source: "Related service provider" },
+          { description: "Will return to the task within 5 minutes after calming.", method: "rubric", baseline: 1, target: 3, shows: "needs_data", family: "Getting back to work after calming down.", familyEs: "Volver al trabajo después de calmarse.", evidence: ["Classroom observation", "Break log"], source: "Teacher observation" },
         ],
       },
       {
         area: "Behavior", description: "Will complete assignments independently.",
-        family: "Finishing class work on their own.",
+        family: "Finishing class work on their own.", familyEs: "Terminar el trabajo de clase sin ayuda.",
         objectives: [
-          { description: "Will work independently for 20 minutes.", method: "duration", baseline: 6, target: 20, shows: "slightly_below", family: "Working alone for 20 minutes.", evidence: ["Timed work block", "Study hall check"], source: "Teacher observation" },
-          { description: "Will need 3 or fewer prompts per class period.", method: "frequency", unit: "prompts per class period", baseline: 9, target: 3, shows: "on_track", family: "Needing fewer reminders in class.", evidence: ["Prompt tally", "Aide log"], source: "Related service provider" },
+          { description: "Will work independently for 20 minutes.", method: "duration", baseline: 6, target: 20, shows: "slightly_below", family: "Working alone for 20 minutes.", familyEs: "Trabajar sin ayuda durante 20 minutos.", evidence: ["Timed work block", "Study hall check"], source: "Teacher observation" },
+          { description: "Will need 3 or fewer prompts per class period.", method: "frequency", unit: "prompts per class period", unitEs: "recordatorios por clase", baseline: 9, target: 3, shows: "on_track", family: "Needing fewer reminders in class.", familyEs: "Necesitar menos recordatorios en clase.", evidence: ["Prompt tally", "Aide log"], source: "Related service provider" },
         ],
       },
     ],
@@ -126,18 +126,18 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     goals: [
       {
         area: "Writing", description: "Will write a paragraph with a topic sentence and 3 supporting details.",
-        family: "Writing a paragraph with a main idea and three details.",
+        family: "Writing a paragraph with a main idea and three details.", familyEs: "Escribir un párrafo con una idea principal y tres detalles.",
         objectives: [
-          { description: "Will write a clear topic sentence.", method: "rubric", baseline: 1, target: 4, shows: "met", family: "Starting with a sentence that tells the main idea.", evidence: ["Journal entry", "Paragraph writing prompt"], source: "Work sample" },
-          { description: "Will include supporting details in a paragraph.", method: "number", unit: "supporting details per paragraph", baseline: 1, target: 3, shows: "met", family: "Adding details that back up the main idea.", evidence: ["Paragraph writing prompt", "Science response"], source: "Work sample" },
+          { description: "Will write a clear topic sentence.", method: "rubric", baseline: 1, target: 4, shows: "met", family: "Starting with a sentence that tells the main idea.", familyEs: "Empezar con una oración que diga la idea principal.", evidence: ["Journal entry", "Paragraph writing prompt"], source: "Work sample" },
+          { description: "Will include supporting details in a paragraph.", method: "number", unit: "supporting details per paragraph", unitEs: "detalles de apoyo por párrafo", baseline: 1, target: 3, shows: "met", family: "Adding details that back up the main idea.", familyEs: "Agregar detalles que apoyen la idea principal.", evidence: ["Paragraph writing prompt", "Science response"], source: "Work sample" },
         ],
       },
       {
         area: "Math", description: "Will add and subtract fractions accurately.",
-        family: "Adding and taking away fractions.",
+        family: "Adding and taking away fractions.", familyEs: "Sumar y restar fracciones.",
         objectives: [
-          { description: "Will add fractions with like denominators.", method: "accuracy", baseline: 35, target: 85, shows: "on_track", family: "Adding fractions with the same bottom number.", evidence: ["Fraction quiz", "Exit ticket"], source: "Classroom assessment" },
-          { description: "Will solve fraction word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Solving story problems with fractions.", evidence: ["Word problem set", "Partner task"], source: "Work sample" },
+          { description: "Will add fractions with like denominators.", method: "accuracy", baseline: 35, target: 85, shows: "on_track", family: "Adding fractions with the same bottom number.", familyEs: "Sumar fracciones con el mismo denominador.", evidence: ["Fraction quiz", "Exit ticket"], source: "Classroom assessment" },
+          { description: "Will solve fraction word problems correctly.", method: "trials", baseline: 30, target: 80, shows: "on_track", family: "Solving story problems with fractions.", familyEs: "Resolver problemas verbales con fracciones.", evidence: ["Word problem set", "Partner task"], source: "Work sample" },
         ],
       },
     ],
@@ -147,18 +147,18 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     goals: [
       {
         area: "Communication", description: "Will use complete sentences to ask for help.",
-        family: "Asking for help using full sentences.",
+        family: "Asking for help using full sentences.", familyEs: "Pedir ayuda usando oraciones completas.",
         objectives: [
-          { description: "Will ask for help using a complete sentence.", method: "frequency", unit: "requests per class period", baseline: 1, target: 4, shows: "needs_data", family: "Asking for help in a full sentence.", evidence: ["Speech session", "Classroom observation"], source: "Related service provider" },
-          { description: "Will answer questions with relevant details.", method: "accuracy", baseline: 40, target: 80, shows: "needs_data", family: "Answering questions with details that fit.", evidence: ["Speech session probe", "Class discussion"], source: "Related service provider" },
+          { description: "Will ask for help using a complete sentence.", method: "frequency", unit: "requests per class period", unitEs: "pedidos de ayuda por clase", baseline: 1, target: 4, shows: "needs_data", family: "Asking for help in a full sentence.", familyEs: "Pedir ayuda con una oración completa.", evidence: ["Speech session", "Classroom observation"], source: "Related service provider" },
+          { description: "Will answer questions with relevant details.", method: "accuracy", baseline: 40, target: 80, shows: "needs_data", family: "Answering questions with details that fit.", familyEs: "Contestar preguntas con detalles que correspondan.", evidence: ["Speech session probe", "Class discussion"], source: "Related service provider" },
         ],
       },
       {
         area: "Independence", description: "Will follow a visual schedule to manage transitions.",
-        family: "Using a picture schedule to move between activities.",
+        family: "Using a picture schedule to move between activities.", familyEs: "Usar un horario con imágenes para pasar de una actividad a otra.",
         objectives: [
-          { description: "Will transition between classes within 5 minutes.", method: "duration", unit: "minutes to transition", baseline: 12, target: 5, shows: "on_track", family: "Getting to the next class quickly.", evidence: ["Hallway timing", "Aide log"], source: "Teacher observation" },
-          { description: "Will check the visual schedule without a prompt.", method: "accuracy", unit: "% of transitions", baseline: 20, target: 80, shows: "on_track", family: "Looking at the schedule without a reminder.", evidence: ["Transition checklist", "Aide log"], source: "Teacher observation" },
+          { description: "Will transition between classes within 5 minutes.", method: "duration", unit: "minutes to transition", unitEs: "minutos para cambiar de clase", baseline: 12, target: 5, shows: "on_track", family: "Getting to the next class quickly.", familyEs: "Llegar rápido a la siguiente clase.", evidence: ["Hallway timing", "Aide log"], source: "Teacher observation" },
+          { description: "Will check the visual schedule without a prompt.", method: "accuracy", unit: "% of transitions", unitEs: "% de los cambios de actividad", baseline: 20, target: 80, shows: "on_track", family: "Looking at the schedule without a reminder.", familyEs: "Mirar el horario sin que se lo recuerden.", evidence: ["Transition checklist", "Aide log"], source: "Teacher observation" },
         ],
       },
     ],

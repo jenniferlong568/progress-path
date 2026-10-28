@@ -1,8 +1,9 @@
 import { parseISO } from "date-fns";
 import type { Entry, Goal, Objective } from "./types";
 import { RUBRIC_LABELS, isPercent } from "./types";
-import { fmtDate, todayISO } from "./dates";
+import { todayISO } from "./dates";
 import { STATUS_CONFIG } from "./status-config";
+import en, { type Strings } from "@/i18n/en";
 
 export type Status = "on_track" | "slightly_below" | "critically_below" | "needs_data" | "met";
 
@@ -84,20 +85,26 @@ export function objectiveStatus(o: Objective, entries: Entry[], period: Range, t
 }
 
 /** Plain-words explanation of an objective's status, with its numbers. */
-export function explainObjective(o: Objective, c: Check): string[] {
-  const label = STATUS_LABELS[c.status];
-  if (c.status === "needs_data")
-    return [`${c.count} ${c.count === 1 ? "result" : "results"} in this reporting period. At least ${C.minDataPoints} are needed → ${label}.`];
-  if (c.status === "met")
-    return [`Most recent result ${withUnit(o, c.latest)} has reached the target of ${withUnit(o, o.target)} → ${label}.`];
-  const share = c.ratio === Infinity ? "far better than" : `${pct(c.ratio!)} of`;
+export function explainObjective(o: Objective, c: Check, s: Strings = en): string[] {
+  const label = s.statuses[c.status];
+  const x = s.explain;
+  if (c.status === "needs_data") return [x.needsData(c.count, C.minDataPoints, label)];
+  if (c.status === "met") return [x.met(valueIn(o, c.latest!, s), valueIn(o, o.target, s), label)];
   return [
-    `Average ${fmtNum(o, c.average)} vs. expected ${fmtNum(o, c.expected)} at this point → ${label}.`,
-    `That is ${share} expected progress (${c.count} results this period; expected is for ${fmtDate(c.asOf)}).`,
-    `Expected follows a straight line from the baseline ${fmtNum(o, o.baseline)} on ${fmtDate(o.baselineDate)} to the target ${fmtNum(o, o.target)} on ${fmtDate(o.targetDate)}.`,
-    ...(c.lowerIsBetter ? ["Lower is better here, so the comparison is expected ÷ average."] : []),
-    `On track is ${pct(C.onTrackAt)} or more; Slightly below is ${pct(C.slightlyBelowAt)}–${Math.round(C.onTrackAt * 100) - 1}%; under ${pct(C.slightlyBelowAt)} is Critically below.`,
+    x.headline(fmtNum(o, c.average, s), fmtNum(o, c.expected, s), label),
+    x.share(c.ratio === Infinity ? null : pct(c.ratio!), c.count, s.date(c.asOf)),
+    x.line(fmtNum(o, o.baseline, s), s.date(o.baselineDate), fmtNum(o, o.target, s), s.date(o.targetDate)),
+    ...(c.lowerIsBetter ? [x.lowerIsBetter] : []),
+    x.thresholds(pct(C.onTrackAt), pct(C.slightlyBelowAt), Math.round(C.onTrackAt * 100) - 1),
   ];
+}
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
+/** A number with its unit, in the given language. */
+export function valueIn(o: Objective, v: number, s: Strings = en): string {
+  if (isPercent(o.method)) return `${Math.round(v)}%`;
+  if (o.method === "rubric") return s.rubricValue(s.num(round1(v)));
+  return `${s.num(round1(v))} ${s.unitOf(o)}`.trim();
 }
 
 /** A goal takes the status of its lowest objective (order set in status-config.ts). */
@@ -132,21 +139,21 @@ export function goalView(goal: Goal, objectives: Objective[], entries: Entry[], 
 }
 
 /** Plain-words explanation of a goal's status. */
-export function explainGoal(v: GoalView): string[] {
-  if (!v.objectives.length) return ["This goal has no objectives yet → Needs more data."];
+export function explainGoal(v: GoalView, s: Strings = en, version: "family" | "teacher" = "teacher"): string[] {
+  if (!v.objectives.length) return [s.explain.noObjectives];
   const i = v.objectives.findIndex((x) => x.status === v.status);
   const lowest = v.objectives[i];
   return [
-    "A goal takes the status of its lowest objective.",
-    `Lowest: Objective ${i + 1} (${lowest.o.description.replace(/\.$/, "")}) → ${STATUS_LABELS[v.status]}.`,
-    ...explainObjective(lowest.o, lowest.check),
+    s.explain.goalRule,
+    s.explain.lowest(i + 1, s.objectiveName(lowest.o, version).replace(/\.\s*$/, ""), s.statuses[v.status]),
+    ...explainObjective(lowest.o, lowest.check, s),
   ];
 }
 
-export function fmtNum(o: Objective, v: number | null | undefined): string {
+export function fmtNum(o: Objective, v: number | null | undefined, s: Strings = en): string {
   if (v == null) return "—";
   if (isPercent(o.method)) return `${Math.round(v)}%`;
-  return `${Math.round(v * 10) / 10}`;
+  return s.num(Math.round(v * 10) / 10);
 }
 
 export function withUnit(o: Objective, v: number | null | undefined): string {

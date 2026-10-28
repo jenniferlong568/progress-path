@@ -69,12 +69,29 @@ const en = {
     unknown: "not enough results to show a trend",
   } satisfies Record<Trend, string>,
   rubricValue: (v: string) => `${v} on the 1–4 rubric`,
+  /** A number as written in this language (decimal point or comma). */
+  num: (n: number) => String(n),
   noObjectives: "No objectives have been added to this goal yet.",
   date: (iso: string) => fmtDate(iso),
   unitOf: (o: Objective) => o.unit,
   /** Family version uses the family-friendly wording when there is one. */
   objectiveName: (o: Objective, version: "family" | "teacher") => (version === "family" && o.familyLanguage ? o.familyLanguage : o.description),
   goalName: (g: Goal, version: "family" | "teacher") => (version === "family" && g.familyLanguage ? g.familyLanguage : g.description),
+
+  /** "How is this calculated?" explanations. */
+  explain: {
+    needsData: (count: number, min: number, label: string) => `${count} ${count === 1 ? "result" : "results"} in this reporting period. At least ${min} are needed → ${label}.`,
+    met: (latest: string, target: string, label: string) => `Most recent result ${latest} has reached the target of ${target} → ${label}.`,
+    headline: (avg: string, expected: string, label: string) => `Average ${avg} vs. expected ${expected} at this point → ${label}.`,
+    share: (share: string | null, count: number, date: string) => `That is ${share ? `${share} of` : "far better than"} expected progress (${count} results this period; expected is for ${date}).`,
+    line: (b: string, bDate: string, t: string, tDate: string) => `Expected follows a straight line from the baseline ${b} on ${bDate} to the target ${t} on ${tDate}.`,
+    lowerIsBetter: "Lower is better here, so the comparison is expected ÷ average.",
+    thresholds: (on: string, slightly: string, onMinus: number) => `On track is ${on} or more; Slightly below is ${slightly}–${onMinus}%; under ${slightly} is Critically below.`,
+    goalRule: "A goal takes the status of its lowest objective.",
+    lowest: (n: number, name: string, label: string) => `Lowest: Objective ${n} (${name}) → ${label}.`,
+    noObjectives: "This goal has no objectives yet → Needs more data.",
+    title: "How is this calculated?",
+  },
 
   /** Fixed labels on the printable progress report. */
   report: {
@@ -104,6 +121,20 @@ const en = {
     signature: "Case manager / teacher signature",
     date: "Date",
     gradeValue: (g: number) => (g === 0 ? "Kindergarten" : String(g)),
+    summary: "Summary",
+    goal: "Goal",
+    suggested: "(suggested from the data)",
+    regenerate: "Regenerate this statement from the data",
+    confirmRegenerate: "Rewrite this statement from the data? Your edits to it will be replaced.",
+    track: {
+      start: "Start",
+      latest: "Most recent",
+      expected: "Expected by now",
+      goal: "Goal",
+      results: (n: number, avg: string) => `${n} ${n === 1 ? "result" : "results"} this period · average ${avg}`,
+      describe: (name: string, start: string, latest: string, expected: string, goal: string) =>
+        `${name}: started at ${start}, most recent ${latest}, expected by now ${expected}, goal ${goal}.`,
+    },
   },
   methods: {
     accuracy: "Percent accuracy",

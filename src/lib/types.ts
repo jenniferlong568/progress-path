@@ -153,6 +153,8 @@ export interface ReportSection {
   summaryEs?: string;
   /** Notes or next steps for this goal */
   comments: string;
+  /** The same notes for the Spanish report */
+  commentsEs?: string;
   /** Progress rating chosen by the teacher; when empty the suggested rating is used */
   rating?: import("./rating").Rating;
 }
@@ -176,6 +178,8 @@ export interface Report {
   reportDate?: string;
   /** Overall notes or next steps */
   notes?: string;
+  /** The same notes for the Spanish report */
+  notesEs?: string;
   /** Language of the printed report */
   language?: "en" | "es";
 }

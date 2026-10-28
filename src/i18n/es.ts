@@ -29,6 +29,16 @@ const trends: Strings["trends"] = {
   declining: "bajando",
   unknown: "no hay suficientes resultados para ver una tendencia",
 };
+/** The built-in units (DEFAULT_UNITS) in Spanish. */
+export const UNITS_ES: Record<string, string> = {
+  "% accuracy": "% de aciertos",
+  "% correct": "% correctas",
+  "words per minute": "palabras por minuto",
+  "minutes on task": "minutos concentrado(a) en la tarea",
+  times: "veces",
+  "rubric score (1–4)": "puntuación en la rúbrica (1–4)",
+};
+
 const AREAS: Record<string, string> = {
   Reading: "Lectura",
   Writing: "Escritura",
@@ -49,15 +59,30 @@ const es: Strings = {
   statuses,
   trends,
   rubricValue: (v) => `${v} en la rúbrica de 1 a 4`,
+  num: (n) => String(n).replace(".", ","),
   noObjectives: "Todavía no se han agregado objetivos a esta meta.",
   date: (iso) => {
     const d = parseISO(iso);
     return isValid(d) ? format(d, "d 'de' MMMM 'de' yyyy", { locale: esLocale }) : "—";
   },
-  /** Spanish unit if the teacher added one; otherwise the English unit. */
-  unitOf: (o: Objective) => o.unitEs || o.unit,
+  /** Spanish unit if the teacher added one, then the built-in units in Spanish, otherwise the English unit. */
+  unitOf: (o: Objective) => o.unitEs || UNITS_ES[o.unit.toLowerCase()] || o.unit,
   objectiveName: (o: Objective, version) => o.familyLanguageEs || (version === "family" && o.familyLanguage ? o.familyLanguage : o.description),
   goalName: (g: Goal, version) => g.familyLanguageEs || (version === "family" && g.familyLanguage ? g.familyLanguage : g.description),
+
+  explain: {
+    needsData: (count, min, label) => `${count} ${count === 1 ? "resultado" : "resultados"} en este período del informe. Se necesitan al menos ${min} → ${label}.`,
+    met: (latest, target, label) => `El resultado más reciente, ${latest}, alcanzó la meta de ${target} → ${label}.`,
+    headline: (avg, expected, label) => `Promedio ${avg} frente a ${expected} esperado a la fecha → ${label}.`,
+    share: (share, count, date) => `Es ${share ? `el ${share} del` : "mucho mejor que el"} progreso esperado (${count} resultados en este período; lo esperado corresponde al ${date}).`,
+    line: (b, bDate, t, tDate) => `Lo esperado sigue una línea recta desde el punto de partida, ${b} el ${bDate}, hasta la meta, ${t} el ${tDate}.`,
+    lowerIsBetter: "Aquí un número más bajo es mejor, así que se compara lo esperado ÷ el promedio.",
+    thresholds: (on, slightly, onMinus) => `Va por buen camino con ${on} o más; un poco por debajo entre ${slightly} y ${onMinus}%; menos de ${slightly} es muy por debajo.`,
+    goalRule: "Una meta toma el estado de su objetivo más bajo.",
+    lowest: (n, name, label) => `El más bajo: Objetivo ${n} (${name}) → ${label}.`,
+    noObjectives: "Esta meta todavía no tiene objetivos → Necesita más datos.",
+    title: "¿Cómo se calcula?",
+  },
 
   report: {
     title: "Informe de progreso del IEP",
@@ -86,6 +111,20 @@ const es: Strings = {
     signature: "Firma del coordinador(a) del caso o maestro(a)",
     date: "Fecha",
     gradeValue: (g) => (g === 0 ? "Kínder" : String(g)),
+    summary: "Resumen",
+    goal: "Meta",
+    suggested: "(sugerida según los datos)",
+    regenerate: "Volver a generar esta declaración con los datos",
+    confirmRegenerate: "¿Volver a escribir esta declaración con los datos? Se reemplazarán sus cambios.",
+    track: {
+      start: "Inicio",
+      latest: "Más reciente",
+      expected: "Esperado a la fecha",
+      goal: "Meta",
+      results: (n, avg) => `${n} ${n === 1 ? "resultado" : "resultados"} en este período · promedio ${avg}`,
+      describe: (name, start, latest, expected, goal) =>
+        `${name}: comenzó en ${start}, el más reciente es ${latest}, lo esperado a la fecha es ${expected} y la meta es ${goal}.`,
+    },
   },
   methods: {
     accuracy: "Porcentaje de aciertos",
