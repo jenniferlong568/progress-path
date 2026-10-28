@@ -20,6 +20,8 @@ interface ObjSpec {
   /** The status this objective should show in the current reporting period. */
   shows: Status;
   family: string;
+  familyEs?: string;
+  unitEs?: string;
   evidence: string[];
   source: Source;
 }
@@ -27,6 +29,7 @@ interface GoalSpec {
   area: string;
   description: string;
   family: string;
+  familyEs?: string;
   objectives: ObjSpec[];
 }
 
@@ -37,17 +40,19 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
       {
         area: "Reading", description: "Will read grade-level text fluently and answer comprehension questions.",
         family: "Reading smoothly and understanding what was read.",
+        familyEs: "Leer con fluidez y entender lo que lee.",
         objectives: [
-          { description: "Will read a grade-level passage at 70 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 52, target: 70, shows: "on_track", family: "Reading out loud smoothly — about 70 correct words in one minute.", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"], source: "Curriculum-based measure" },
-          { description: "Will answer literal comprehension questions correctly.", method: "trials", baseline: 50, target: 80, shows: "on_track", family: "Answering questions about a story, getting 8 out of 10 right.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"], source: "Work sample" },
+          { description: "Will read a grade-level passage at 70 words correct per minute.", method: "wpm", unit: "words correct per minute", baseline: 52, target: 70, shows: "on_track", family: "Reading out loud smoothly — about 70 correct words in one minute.", familyEs: "Leer en voz alta con fluidez, unas 70 palabras correctas en un minuto", unitEs: "palabras correctas por minuto", evidence: ["1-minute timed reading, grade-level passage", "Cold read fluency probe", "Repeated reading check"], source: "Curriculum-based measure" },
+          { description: "Will answer literal comprehension questions correctly.", method: "trials", baseline: 50, target: 80, shows: "on_track", family: "Answering questions about a story, getting 8 out of 10 right.", familyEs: "Contestar preguntas sobre un cuento, con 8 de cada 10 respuestas correctas.", evidence: ["10 questions after guided reading", "Comprehension worksheet", "Exit ticket"], source: "Work sample" },
         ],
       },
       {
         area: "Math", description: "Will solve two-step word problems with 80% accuracy.",
         family: "Solving math story problems that take two steps.",
+        familyEs: "Resolver problemas de matemáticas de dos pasos.",
         objectives: [
-          { description: "Will identify the operations needed in a word problem.", method: "trials", baseline: 40, target: 80, shows: "met", family: "Figuring out whether to add, subtract, multiply or divide.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"], source: "Classroom assessment" },
-          { description: "Will show work using a visual model.", method: "accuracy", unit: "% of problems with a model", baseline: 20, target: 80, shows: "on_track", family: "Drawing a picture or model to show thinking.", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"], source: "Work sample" },
+          { description: "Will identify the operations needed in a word problem.", method: "trials", baseline: 40, target: 80, shows: "met", family: "Figuring out whether to add, subtract, multiply or divide.", familyEs: "Decidir si hay que sumar, restar, multiplicar o dividir.", evidence: ["Word problem sort", "Unit quiz section A", "Math journal page"], source: "Classroom assessment" },
+          { description: "Will show work using a visual model.", method: "accuracy", unit: "% of problems with a model", baseline: 20, target: 80, shows: "on_track", family: "Drawing a picture or model to show thinking.", familyEs: "Hacer un dibujo o modelo para mostrar cómo pensó.", unitEs: "% de problemas con un modelo", evidence: ["Work sample with bar model", "Whiteboard check", "Math journal page"], source: "Work sample" },
         ],
       },
     ],
@@ -217,12 +222,13 @@ export function buildSeed(today = todayISO()): SeedData & { currentPeriodId: str
     students.push({ id: sid, initials: s.initials, grade: s.grade, iepStart: yearStart, iepReview: addDaysISO(yearStart, 365), caseManager: "Ms. Rivera", sharedWith: s.shared });
     s.goals.forEach((g, gi) => {
       const gid = `${sid}g${gi + 1}`;
-      goals.push({ id: gid, studentId: sid, area: g.area, description: g.description, familyLanguage: g.family });
+      goals.push({ id: gid, studentId: sid, area: g.area, description: g.description, familyLanguage: g.family, familyLanguageEs: g.familyEs });
       g.objectives.forEach((spec, oi) => {
         const oid = `${gid}o${oi + 1}`;
         const o: Objective = {
           id: oid, goalId: gid, description: spec.description, method: spec.method, unit: spec.unit ?? DEFAULT_UNITS[spec.method],
           baseline: spec.baseline, baselineDate: yearStart, target: spec.target, targetDate: yearEnd, familyLanguage: spec.family,
+          familyLanguageEs: spec.familyEs, unitEs: spec.unitEs,
         };
         objectives.push(o);
         entries.push(...makeEntries(o, spec, si + gi + oi, period, asOf, yearStart));

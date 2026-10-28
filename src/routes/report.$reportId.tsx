@@ -9,8 +9,9 @@ import { explainGoal, explainObjective, goalView, inRange, type GoalView } from 
 import { goalStatement, valueText, type Version } from "@/lib/statement";
 import { RATINGS, suggestRating, type Rating } from "@/lib/rating";
 import { fillSections } from "@/lib/reports";
-import { isPercent, type Report, type ReportSection, type Student } from "@/lib/types";
+import { UNIT_EDITABLE, isPercent, type Goal, type Objective, type Report, type ReportSection, type Student } from "@/lib/types";
 import en, { type Strings } from "@/i18n/en";
+import es, { STRINGS, type Lang } from "@/i18n/es";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -54,8 +55,9 @@ function ReportPage() {
   const goals = goalsAll.filter((g) => g.studentId === r?.studentId);
   const periodName = periods.find((p) => p.id === r?.periodId)?.name ?? "Custom period";
   const data = { goals: goalsAll, objectives, entries };
+  const lang: Lang = r?.language ?? "en";
   const sections = useMemo(
-    () => (r && student ? fillSections(r, student, data, periodName) : []),
+    () => (r && student ? withSpanish(fillSections(r, student, data, periodName), r, student, data, periodName) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [r, student, goalsAll, objectives, entries, periodName],
   );
@@ -63,12 +65,13 @@ function ReportPage() {
   if (!r) return <p className="py-20 text-center">Report not found. <Link to="/" className="text-primary underline">Back to caseload</Link></p>;
   if (!student) return <p className="py-20 text-center">Student not found. <Link to="/" className="text-primary underline">Back to caseload</Link></p>;
 
-  const s: Strings = en;
+  const s: Strings = STRINGS[lang];
   const range = { start: r.start, end: r.end };
   const version: Version = r.familyFriendly ? "family" : "teacher";
   const chosen = r.goalIds.map((id) => goals.find((g) => g.id === id)).filter((g) => !!g);
   const views = new Map(chosen.map((g) => [g.id, goalView(g, objectives, entries, range)]));
   const current = { ...r, sections };
+  const missing = lang === "es" ? missingSpanish(chosen, objectives, version) : [];
 
   const update = (patch: Partial<Report>) => setR({ ...current, ...patch });
   const setSection = (goalId: string, patch: Partial<ReportSection>) =>
@@ -80,7 +83,8 @@ function ReportPage() {
     const name = periods.find((p) => p.id === next.periodId)?.name ?? "Custom period";
     const kept = next.sections.map((x) => ({ goalId: x.goalId, comments: x.comments, rating: x.rating }));
     const fresh = fillSections({ ...next, sections: [] }, student!, data, name, v).map((x) => ({ ...x, ...kept.find((k) => k.goalId === x.goalId), summary: x.summary, version: v }));
-    setR({ ...next, familyFriendly: v === "family", sections: fresh });
+    const withFlag = { ...next, familyFriendly: v === "family" };
+    setR({ ...withFlag, sections: withSpanish(fresh, withFlag, student!, data, name) });
   }
 
   function save(status: Report["status"] = r!.status, quiet = false) {
@@ -103,13 +107,20 @@ function ReportPage() {
             <Button onClick={() => { save(r.status, true); window.print(); }}><Printer className="size-4" aria-hidden="true" /> Print progress report</Button>
           </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
+          <div className="space-y-1.5">
+            <span id="r-lang-label" className="block text-base font-medium">Report language</span>
+            <ToggleGroup type="single" variant="outline" value={lang} aria-labelledby="r-lang-label" onValueChange={(v) => v && update({ language: v as Lang })}>
+              <ToggleGroupItem value="en" className="h-11 px-4">English</ToggleGroupItem>
+              <ToggleGroupItem value="es" className="h-11 px-4" lang="es">Español</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           <Field id="r-period" label="Reporting period">
             <NativeSelect id="r-period" value={r.periodId} onChange={(e) => {
               const p = periods.find((x) => x.id === e.target.value);
               if (p) refill({ ...current, periodId: p.id, start: p.start, end: p.end, title: `${p.name} progress report` });
             }}>
-              {periods.map((p) => <option key={p.id} value={p.id}>{p.name} ({s.date(p.start)} – {s.date(p.end)})</option>)}
+              {periods.map((p) => <option key={p.id} value={p.id}>{p.name} ({en.date(p.start)} – {en.date(p.end)})</option>)}
               {r.periodId === "custom" && <option value="custom">Custom dates</option>}
             </NativeSelect>
           </Field>
@@ -139,14 +150,27 @@ function ReportPage() {
         <p className="text-sm text-muted-foreground">Statements are filled in from recorded data with fixed templates — no AI. Edit anything below; it prints exactly as shown, without the buttons.</p>
       </section>
 
-      <article className="report-doc space-y-6 rounded-2xl border bg-card p-6 print:border-0 print:p-0" aria-label={s.report.title}>
-        <ReportHeader r={current} student={student} periodName={periodName} s={s} onChange={update} />
+      {lang === "es" && missing.length > 0 && (
+        <div className="no-print mb-4 rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm text-warning" role="status">
+          <p className="font-semibold">Some text has no Spanish version yet, so it appears in English:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {missing.map((m) => <li key={m.key}>{m.label} — <Link to="/goal/$goalId" params={{ goalId: m.goalId }} className="underline">add it on the goal page</Link></li>)}
+          </ul>
+        </div>
+      )}
+      <article lang={lang} className="report-doc space-y-6 rounded-2xl border bg-card p-6 print:border-0 print:p-0" aria-label={s.report.title}>
+        <ReportHeader r={current} student={student} periodName={s.periodName(periodName)} s={s} onChange={update} />
+        {lang === "es" && (
+          <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground print:border-black">
+            {s.translationNote}{missing.length > 0 ? ` ${s.fallbackNote}` : ""}
+          </p>
+        )}
         {chosen.map((g, i) => {
           const v = views.get(g.id)!;
           const sec = sections.find((x) => x.goalId === g.id);
           if (!sec) return null;
           return (
-            <GoalSection key={g.id} n={i + 1} v={v} sec={sec} range={range} student={student} s={s} version={version} periodName={periodName}
+            <GoalSection key={g.id} n={i + 1} v={v} sec={sec} range={range} student={student} s={s} version={version} periodName={s.periodName(periodName)}
               onChange={(patch) => setSection(g.id, patch)} />
           );
         })}
@@ -203,12 +227,14 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, onChan
   const suggested = suggestRating(v, range);
   const rating: Rating = sec.rating ?? suggested;
   const methods = [...new Set(v.objectives.map((x) => s.methods[x.o.method]))].join("; ");
+  const spanish = s.lang === "es";
+  const text = (spanish ? sec.summaryEs : sec.summary) ?? "";
   return (
     <section className={`print-avoid space-y-4 ${n > 1 ? "print-break border-t pt-6" : ""}`} aria-labelledby={`rg-${g.id}`}>
       {n > 1 && <p className="print-only text-xs">{student.initials} · {s.report.period}: {s.date(range.start)} – {s.date(range.end)}</p>}
       <div>
         <h3 id={`rg-${g.id}`} className="text-xl font-semibold">{s.report.annualGoal(n, s.area(g.area))}</h3>
-        <p className="mt-1 text-base">{g.description}</p>
+        <p className="mt-1 text-base" lang="en">{g.description}</p>
         {version === "family" && g.familyLanguage && (
           <p className="mt-1 text-muted-foreground"><span className="font-medium">{s.report.inFamilyWords}:</span> {s.goalName(g, "family")}</p>
         )}
@@ -271,11 +297,15 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, onChan
 
       <div>
         <Field id={`sum-${g.id}`} label={s.report.statement}>
-          <Textarea id={`sum-${g.id}`} rows={8} className="no-print text-base leading-relaxed" value={sec.summary} onChange={(e) => onChange({ summary: e.target.value })} />
+          <Textarea id={`sum-${g.id}`} rows={8} className="no-print text-base leading-relaxed" value={text} onChange={(e) => onChange(spanish ? { summaryEs: e.target.value } : { summary: e.target.value })} />
         </Field>
-        <p className="print-only whitespace-pre-line leading-relaxed">{sec.summary}</p>
+        <p className="print-only whitespace-pre-line leading-relaxed">{text}</p>
         <button type="button" className="no-print mt-1 text-sm text-primary underline underline-offset-4"
-          onClick={() => confirm("Rewrite this statement from the data? Your edits to it will be replaced.") && onChange({ summary: goalStatement(student, v, range, { version, periodName, rating: sec.rating, strings: s }) })}>
+          onClick={() => {
+            if (!confirm("Rewrite this statement from the data? Your edits to it will be replaced.")) return;
+            const fresh = goalStatement(student, v, range, { version, periodName, rating: sec.rating, strings: s });
+            onChange(spanish ? { summaryEs: fresh } : { summary: fresh });
+          }}>
           Regenerate this statement from data
         </button>
       </div>
@@ -288,4 +318,32 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, onChan
       </div>
     </section>
   );
+}
+
+type Data = Parameters<typeof fillSections>[2];
+
+/** Adds the Spanish statement (from Spanish templates) to sections that don't have one yet. */
+function withSpanish(sections: ReportSection[], r: Report, student: Student, data: Data, periodName: string): ReportSection[] {
+  const range = { start: r.start, end: r.end };
+  return sections.map((sec) => {
+    if (sec.summaryEs != null) return sec;
+    const goal = data.goals.find((g) => g.id === sec.goalId);
+    if (!goal) return sec;
+    const v = goalView(goal, data.objectives, data.entries, range);
+    const version = sec.version ?? (r.familyFriendly ? "family" : "teacher");
+    return { ...sec, summaryEs: goalStatement(student, v, range, { version, periodName: es.periodName(periodName), rating: sec.rating, strings: es }) };
+  });
+}
+
+/** Teacher-written text that has no Spanish version, so it prints in English. */
+function missingSpanish(goals: Goal[], objectives: Objective[], version: Version) {
+  const out: { key: string; goalId: string; label: string }[] = [];
+  for (const g of goals) {
+    if (version === "family" && !g.familyLanguageEs) out.push({ key: g.id, goalId: g.id, label: `${g.area} goal: Spanish family-friendly language` });
+    objectives.filter((o) => o.goalId === g.id).forEach((o, i) => {
+      if (!o.familyLanguageEs) out.push({ key: o.id, goalId: g.id, label: `${g.area} objective ${i + 1}: Spanish family-friendly language` });
+      if (UNIT_EDITABLE[o.method] && !o.unitEs) out.push({ key: o.id + "u", goalId: g.id, label: `${g.area} objective ${i + 1}: unit in Spanish` });
+    });
+  }
+  return out;
 }

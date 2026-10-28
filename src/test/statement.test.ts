@@ -53,3 +53,27 @@ describe("statement", () => {
     expect(s).toMatch(/Progress rating: .+\. Goal status: /);
   });
 });
+
+describe("Spanish", async () => {
+  const { default: es } = await import("@/i18n/es");
+  const goalEs = { ...goal, familyLanguageEs: "Leer con fluidez." };
+  const wpmEs = { ...wpm, familyLanguageEs: "Leer unas 70 palabras en un minuto.", unitEs: "palabras correctas por minuto" };
+  const entries = series("o1", [62, 64, 66, 69]);
+  it("builds the family statement from Spanish templates with the teacher's Spanish text", () => {
+    const v = goalView(goalEs, [wpmEs], entries, period, "2026-07-01");
+    const s = goalStatement(student, v, period, { version: "family", periodName: es.periodName("Quarter 4"), strings: es });
+    expect(s).toContain("Leer unas 70 palabras en un minuto: Se evaluó a JM 4 veces durante el Período 4.");
+    expect(s).toContain("El resultado más reciente fue 69 palabras correctas por minuto, mejor que 50 palabras correctas por minuto al inicio.");
+    expect(s).toContain("Los resultados están mejorando.");
+    expect(s.split("\n\n").at(-1)).toMatch(/^En general: JM /);
+  });
+  it("falls back to the English wording when no Spanish text was added", () => {
+    const v = goalView(goal, [wpm], entries, period, "2026-07-01");
+    expect(goalStatement(student, v, period, { version: "family", periodName: "Período 4", strings: es })).toContain("Reading about 70 words in a minute: Se evaluó a JM");
+  });
+  it("translates fixed labels and dates", () => {
+    expect(es.ratings.sufficient).toBe("Progreso suficiente para alcanzar la meta al final del IEP");
+    expect(es.date("2026-10-28")).toBe("28 de octubre de 2026");
+    expect(es.area("Math")).toBe("Matemáticas");
+  });
+});

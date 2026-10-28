@@ -40,7 +40,13 @@ export interface GoalFacts {
 }
 
 const en = {
-  lang: "en" as const,
+  lang: "en" as "en" | "es",
+  /** Shown on generated text in languages other than English. */
+  translationNote: "",
+  /** Shown when some teacher-written text has no version in this language. */
+  fallbackNote: "",
+  /** Reporting period names as the teacher wrote them. */
+  periodName: (name: string) => name,
   ratings: {
     met: "Goal met",
     sufficient: "Making sufficient progress to meet the goal by the end of the IEP",

@@ -12,19 +12,21 @@ import {
 } from "@/lib/types";
 import { addDaysISO, todayISO } from "@/lib/dates";
 
+const ES_HINT = "Used in the Spanish progress report. If empty, the English text is shown with a note.";
 const FAMILY_HINT = "How you would explain this to a family, without jargon. Used in the family-friendly version of reports.";
 
 /* ---------- Objective fields, shared by "Add goal" and "Add / edit objective" ---------- */
 
 const blankObjective = () => ({
   description: "", method: "trials" as Method, unit: DEFAULT_UNITS.trials, baseline: "", baselineDate: todayISO(),
-  target: "", targetDate: addDaysISO(todayISO(), 300), familyLanguage: "", bc: "", bt: "", tc: "", tt: "",
+  target: "", targetDate: addDaysISO(todayISO(), 300), familyLanguage: "", familyLanguageEs: "", unitEs: "", bc: "", bt: "", tc: "", tt: "",
 });
 type ObjectiveDraft = ReturnType<typeof blankObjective>;
 
 const draftFrom = (o: Objective): ObjectiveDraft => ({
   ...blankObjective(), description: o.description, method: o.method, unit: o.unit, baseline: String(o.baseline),
   baselineDate: o.baselineDate, target: String(o.target), targetDate: o.targetDate, familyLanguage: o.familyLanguage ?? "",
+  familyLanguageEs: o.familyLanguageEs ?? "", unitEs: o.unitEs ?? "",
 });
 
 function updateDraft(p: ObjectiveDraft, k: keyof ObjectiveDraft, v: string): ObjectiveDraft {
@@ -55,7 +57,8 @@ function validateObjective(f: ObjectiveDraft, prefix = ""): Record<string, strin
 const toObjective = (f: ObjectiveDraft, goalId: string, id?: string): Omit<Objective, "id"> & { id?: string } => ({
   id, goalId, description: f.description.trim(), method: f.method, unit: f.unit.trim(),
   baseline: Number(f.baseline), baselineDate: f.baselineDate, target: Number(f.target), targetDate: f.targetDate,
-  familyLanguage: f.familyLanguage.trim(),
+  familyLanguage: f.familyLanguage.trim(), familyLanguageEs: f.familyLanguageEs.trim(),
+  unitEs: UNIT_EDITABLE[f.method] ? f.unitEs.trim() : "",
 });
 
 function ObjectiveFields({ f, set, err, idp, lockMethod }: {
@@ -106,6 +109,17 @@ function ObjectiveFields({ f, set, err, idp, lockMethod }: {
       <Field id={`${idp}-family`} label="Family-friendly language (optional)" hint={FAMILY_HINT}>
         <Textarea id={`${idp}-family`} rows={2} className="text-base" value={f.familyLanguage} onChange={(e) => set("familyLanguage", e.target.value)} />
       </Field>
+      <fieldset className="space-y-3 rounded-lg border border-dashed p-3">
+        <legend className="px-1 text-sm font-medium">For the Spanish progress report (optional)</legend>
+        <Field id={`${idp}-family-es`} label="Spanish family-friendly language" hint={ES_HINT}>
+          <Textarea id={`${idp}-family-es`} lang="es" rows={2} className="text-base" value={f.familyLanguageEs} onChange={(e) => set("familyLanguageEs", e.target.value)} />
+        </Field>
+        {UNIT_EDITABLE[f.method] && (
+          <Field id={`${idp}-unit-es`} label="Unit in Spanish" hint="e.g. palabras correctas por minuto">
+            <Input id={`${idp}-unit-es`} lang="es" className="h-11 text-base" value={f.unitEs} onChange={(e) => set("unitEs", e.target.value)} />
+          </Field>
+        )}
+      </fieldset>
     </>
   );
 }
@@ -115,14 +129,14 @@ function ObjectiveFields({ f, set, err, idp, lockMethod }: {
 export function GoalForm({ open, onClose, studentId, goal, onCreated }: { open: boolean; onClose: () => void; studentId: string; goal?: Goal; onCreated?: (id: string) => void }) {
   const saveGoal = useStore((s) => s.saveGoal);
   const saveObjective = useStore((s) => s.saveObjective);
-  const [f, setF] = useState({ area: "Reading", description: "", familyLanguage: "" });
+  const [f, setF] = useState({ area: "Reading", description: "", familyLanguage: "", familyLanguageEs: "" });
   const [obj, setObj] = useState(blankObjective());
   const [err, setErr] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!open) return;
     setErr({});
     setObj(blankObjective());
-    setF(goal ? { area: goal.area, description: goal.description, familyLanguage: goal.familyLanguage ?? "" } : { area: "Reading", description: "", familyLanguage: "" });
+    setF(goal ? { area: goal.area, description: goal.description, familyLanguage: goal.familyLanguage ?? "", familyLanguageEs: goal.familyLanguageEs ?? "" } : { area: "Reading", description: "", familyLanguage: "", familyLanguageEs: "" });
   }, [open, goal]);
 
   function submit() {
@@ -130,7 +144,7 @@ export function GoalForm({ open, onClose, studentId, goal, onCreated }: { open: 
     if (!f.description.trim()) e.description = "Describe the goal.";
     setErr(e);
     if (Object.keys(e).length) return;
-    const id = saveGoal({ id: goal?.id, studentId, area: f.area, description: f.description.trim(), familyLanguage: f.familyLanguage.trim() });
+    const id = saveGoal({ id: goal?.id, studentId, area: f.area, description: f.description.trim(), familyLanguage: f.familyLanguage.trim(), familyLanguageEs: f.familyLanguageEs.trim() });
     if (!goal) saveObjective(toObjective(obj, id));
     toast.success(goal ? "Goal updated" : "Goal and first objective added");
     onClose();
@@ -157,6 +171,9 @@ export function GoalForm({ open, onClose, studentId, goal, onCreated }: { open: 
           </Field>
           <Field id="g-family" label="Family-friendly language (optional)" hint={FAMILY_HINT}>
             <Textarea id="g-family" rows={2} className="text-base" value={f.familyLanguage} onChange={(e) => setF({ ...f, familyLanguage: e.target.value })} />
+          </Field>
+          <Field id="g-family-es" label="Spanish family-friendly language (optional)" hint={ES_HINT}>
+            <Textarea id="g-family-es" lang="es" rows={2} className="text-base" value={f.familyLanguageEs} onChange={(e) => setF({ ...f, familyLanguageEs: e.target.value })} />
           </Field>
           {!goal && (
             <fieldset className="space-y-4 rounded-xl border p-4">

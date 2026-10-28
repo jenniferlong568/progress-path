@@ -97,6 +97,8 @@ export interface Goal {
   area: string;
   description: string;
   familyLanguage?: string;
+  /** Optional Spanish family-friendly wording, written by the teacher */
+  familyLanguageEs?: string;
 }
 
 export interface Objective {
@@ -110,6 +112,10 @@ export interface Objective {
   target: number;
   targetDate: string;
   familyLanguage?: string;
+  /** Optional Spanish family-friendly wording, written by the teacher */
+  familyLanguageEs?: string;
+  /** Optional unit in Spanish, e.g. "palabras correctas por minuto" */
+  unitEs?: string;
 }
 
 export interface Entry {
@@ -143,6 +149,8 @@ export interface ReportSection {
   summary: string;
   /** "family" (default) or "teacher" wording */
   version?: "family" | "teacher";
+  /** The statement in Spanish, generated from Spanish templates and editable */
+  summaryEs?: string;
   /** Notes or next steps for this goal */
   comments: string;
   /** Progress rating chosen by the teacher; when empty the suggested rating is used */
@@ -168,4 +176,6 @@ export interface Report {
   reportDate?: string;
   /** Overall notes or next steps */
   notes?: string;
+  /** Language of the printed report */
+  language?: "en" | "es";
 }
