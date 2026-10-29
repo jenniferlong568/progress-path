@@ -68,7 +68,7 @@ export const GOAL_AREAS = [
   "Math",
   "Behavior",
   "Communication",
-  "Social skills",
+  "Social-emotional skills",
   "Motor skills",
   "Independence",
 ] as const;

@@ -53,7 +53,10 @@ interface State extends SeedData {
 }
 
 const STORAGE_KEY = "progresspath-v3";
-const STORE_VERSION = 4;
+const STORE_VERSION = 5;
+
+/** Goal areas that were renamed: old name → new name. */
+const RENAMED_AREAS: Record<string, string> = { "Social skills": "Social-emotional skills" };
 const LEGACY_KEYS = { v2: "progresspath-demo-v2", v1: "goalpost-demo-v1" };
 
 export function describeMigration(m: Pick<Migrated, "movedFromGoals" | "observationsConverted">): string {
@@ -80,11 +83,11 @@ export function upgradeSavedData(): string | null {
     const base = fresh();
     const periods = m.periods?.length ? m.periods : base.periods;
     const note = describeMigration(m);
-    const state = withQuarters({
+    const state = withRenamedAreas(withQuarters({
       students: m.students, goals: m.goals, objectives: m.objectives, entries: m.entries, reports: m.reports, periods,
       currentPeriodId: periods.some((p) => p.id === src.currentPeriodId) ? src.currentPeriodId : (periodForDate(periods)?.id ?? ""),
       role: src.role ?? old.role ?? "case_manager", tourDone: !!old.tourDone, tourSnapshot: null as Snapshot | null, migrationNote: note,
-    });
+    }));
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: STORE_VERSION }));
     return note;
   } catch {
@@ -99,6 +102,11 @@ function fresh() {
 }
 
 /** Saved periods that are still the old built-in trimesters become the default quarters. */
+/** Saved goals in a renamed area move to the new name. */
+function withRenamedAreas<T extends { goals: Goal[] }>(st: T): T {
+  return { ...st, goals: st.goals.map((g) => (RENAMED_AREAS[g.area] ? { ...g, area: RENAMED_AREAS[g.area] } : g)) };
+}
+
 function withQuarters<T extends { periods: ReportingPeriod[]; currentPeriodId: string }>(st: T): T {
   if (!isOldTrimesterDefault(st.periods)) return st;
   const periods = defaultPeriods();
@@ -192,9 +200,13 @@ export const useStore = create<State>()(
       name: STORAGE_KEY,
       version: STORE_VERSION,
       // v4: built-in trimesters became quarters.
+      // v5: "Social skills" became "Social-emotional skills".
       migrate: (persisted, version) => {
-        const st = persisted as State;
-        return version < 4 && st?.periods ? withQuarters(st) : st;
+        let st = persisted as State;
+        if (version < 4 && st?.periods) st = withQuarters(st);
+        if (version < 5 && st?.goals) st = withRenamedAreas(st);
+        if (st?.tourSnapshot?.goals) st = { ...st, tourSnapshot: withRenamedAreas(st.tourSnapshot) };
+        return st;
       },
       skipHydration: true,
       partialize: (s) => ({

@@ -54,3 +54,13 @@ describe("migration", () => {
     expect(m.entries[0]).toMatchObject({ objectiveId: "o1", value: 55 });
   });
 });
+
+describe("renamed goal areas", () => {
+  it("moves saved 'Social skills' goals to 'Social-emotional skills'", async () => {
+    const { useStore } = await import("@/lib/store");
+    const persist = useStore.persist.getOptions();
+    const old = { goals: [{ id: "g1", studentId: "s1", area: "Social skills", description: "" }, { id: "g2", studentId: "s1", area: "Math", description: "" }], periods: [] };
+    const st = (await persist.migrate!(old, 4)) as { goals: { area: string }[] };
+    expect(st.goals.map((g) => g.area)).toEqual(["Social-emotional skills", "Math"]);
+  });
+});

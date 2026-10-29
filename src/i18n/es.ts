@@ -45,7 +45,7 @@ const AREAS: Record<string, string> = {
   Math: "Matemáticas",
   Behavior: "Conducta",
   Communication: "Comunicación",
-  "Social skills": "Habilidades sociales",
+  "Social-emotional skills": "Habilidades socioemocionales",
   "Motor skills": "Habilidades motoras",
   Independence: "Independencia",
 };

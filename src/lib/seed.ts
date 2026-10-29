@@ -104,7 +104,7 @@ const STUDENTS: { initials: string; grade: number; shared: Role[]; goals: GoalSp
     initials: "PS", grade: 7, shared: ["gen_ed"],
     goals: [
       {
-        area: "Social skills", description: "Will use a coping strategy when frustrated.",
+        area: "Social-emotional skills", description: "Will use a coping strategy when frustrated.",
         family: "Using a calm-down strategy when upset.", familyEs: "Usar una estrategia para calmarse cuando está molesto(a).",
         objectives: [
           { description: "Will use a named coping strategy when frustrated.", method: "number", unit: "times strategy used per week", unitEs: "veces por semana que usó la estrategia", baseline: 1, target: 5, shows: "on_track", family: "Using deep breaths or a break card when upset.", familyEs: "Respirar profundo o usar una tarjeta de descanso cuando está molesto(a).", evidence: ["Weekly check-in chart", "Counselor log"], source: "Related service provider" },
