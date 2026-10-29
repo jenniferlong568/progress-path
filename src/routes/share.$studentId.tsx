@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrentPeriod, useStore } from "@/lib/store";
-import { goalView } from "@/lib/stats";
+import { explainGoal, explainObjective, goalView } from "@/lib/stats";
 import { ROLE_LABELS, type Role } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,7 +25,24 @@ export const Route = createFileRoute("/share/$studentId")({
 
 const SHAREABLE: Role[] = ["gen_ed", "service_provider"];
 
+/** Sharing is switched off in this prototype. Set to true to bring the read-only preview back. */
+const SHARE_ENABLED = false;
+
 function SharePage() {
+  const { studentId } = Route.useParams();
+  if (!SHARE_ENABLED) {
+    return (
+      <div className="py-20 text-center">
+        <h1 className="text-2xl font-semibold">This function is not available at this time.</h1>
+        <p className="mt-2 text-muted-foreground">Sharing a read-only view with other teachers isn't ready in this prototype yet.</p>
+        <Button asChild className="mt-6"><Link to="/student/$studentId" params={{ studentId }}>Back to the student</Link></Button>
+      </div>
+    );
+  }
+  return <SharePreview />;
+}
+
+function SharePreview() {
   const { studentId } = Route.useParams();
   const student = useStore((s) => s.students.find((x) => x.id === studentId));
   const goals = useStore((s) => s.goals);
@@ -82,16 +99,16 @@ function SharePage() {
           <section key={v.goal.id} className="space-y-4 rounded-2xl border bg-card p-5" aria-labelledby={`sg-${v.goal.id}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">{v.goal.area}</span>
-              <StatusBadge status={v.status} />
+              <StatusBadge status={v.status} explain={explainGoal(v)} />
             </div>
             <h2 id={`sg-${v.goal.id}`} className="text-lg font-semibold">{v.goal.description}</h2>
-            {v.objectives.map(({ o, entries: oe, status }, i) => (
+            {v.objectives.map(({ o, entries: oe, check }, i) => (
               <div key={o.id} className="space-y-3 rounded-xl border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-medium">Objective {i + 1}: {o.description}</h3>
-                  <StatusBadge status={status} />
+                  <StatusBadge status={check.status} explain={explainObjective(o, check)} />
                 </div>
-                {o.method !== "observation" && <GoalChart goal={o} entries={oe} height={220} tableId={`share-${o.id}`} />}
+                <GoalChart goal={o} entries={oe} height={220} tableId={`share-${o.id}`} />
                 <EntryTable objective={o} entries={oe} readOnly id={`share-${o.id}`} />
               </div>
             ))}

@@ -9,7 +9,8 @@ import {
   YAxis,
 } from "recharts";
 import type { Entry, Objective, Source } from "@/lib/types";
-import { SOURCES } from "@/lib/types";
+import { SOURCES, isPercent } from "@/lib/types";
+import { resultLabel } from "@/lib/measure";
 import { fmtShort } from "@/lib/dates";
 import { fmtNum as formatNumber, sortByDate } from "@/lib/stats";
 
@@ -97,11 +98,10 @@ export function GoalChart({
   tableId?: string;
 }) {
   const data = sortByDate(entries)
-    .filter((e) => e.value != null)
     .map((e) => ({ date: e.date, label: fmtShort(e.date), value: e.value, source: e.source }));
   const usedSources = SOURCES.filter((s) => data.some((d) => d.source === s));
   const domain: [number, number] | undefined =
-    goal.method === "percentage" ? [0, 100] : goal.method === "rating" ? [0, 4] : undefined;
+    isPercent(goal.method) ? [0, 100] : goal.method === "rubric" ? [0, 4] : undefined;
   const last = data[data.length - 1];
   const label = `Line graph of ${data.length} results for objective: ${goal.description} Baseline ${formatNumber(goal, goal.baseline)}, target ${formatNumber(goal, goal.target)}${last ? `, most recent result ${formatNumber(goal, last.value)} on ${fmtShort(last.date)}` : ""}.${tableId ? " The same data is listed in the table below." : ""}`;
 
@@ -122,13 +122,13 @@ export function GoalChart({
             <XAxis dataKey="label" tick={{ fill: "var(--color-muted-foreground)", fontSize: 13 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} />
             <YAxis
               domain={domain ?? ["auto", "auto"]}
-              ticks={goal.method === "rating" ? [1, 2, 3, 4] : undefined}
+              ticks={goal.method === "rubric" ? [1, 2, 3, 4] : undefined}
               tick={{ fill: "var(--color-muted-foreground)", fontSize: 13 }}
               tickLine={false}
               axisLine={false}
               width={44}
-              tickFormatter={(v) => (goal.method === "percentage" ? `${v}%` : String(v))}
-              label={goal.method === "percentage" || goal.method === "rating" ? undefined : { value: goal.unit, angle: -90, position: "insideLeft", fill: "var(--color-muted-foreground)", fontSize: 12, dy: 60 }}
+              tickFormatter={(v) => (isPercent(goal.method) ? `${v}%` : String(v))}
+              label={isPercent(goal.method) || goal.method === "rubric" ? undefined : { value: resultLabel(goal), angle: -90, position: "insideLeft", fill: "var(--color-muted-foreground)", fontSize: 12, dy: 60 }}
             />
             {!compact && (
               <Tooltip
@@ -185,15 +185,12 @@ export function GoalChart({
 }
 
 export function Sparkline({ goal, entries }: { goal: Objective; entries: Entry[] }) {
-  const vals = sortByDate(entries).filter((e) => e.value != null).slice(-10);
-  if (goal.method === "observation") {
-    return <span className="text-sm text-muted-foreground">{entries.length} observations</span>;
-  }
+  const vals = sortByDate(entries).slice(-10);
   if (vals.length < 2) return <span className="text-sm text-muted-foreground">Not enough data</span>;
   const w = 120, h = 32;
-  const nums = vals.map((v) => v.value as number);
-  const min = Math.min(...nums, goal.baseline ?? Infinity);
-  const max = Math.max(...nums, goal.target ?? -Infinity);
+  const nums = vals.map((v) => v.value);
+  const min = Math.min(...nums, goal.baseline, goal.target);
+  const max = Math.max(...nums, goal.baseline, goal.target);
   const y = (v: number) => h - 3 - ((v - min) / (max - min || 1)) * (h - 6);
   const pts = nums.map((v, i) => `${(i / (nums.length - 1)) * (w - 6) + 3},${y(v)}`).join(" ");
   return (

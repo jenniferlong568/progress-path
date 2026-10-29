@@ -1,20 +1,37 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, CalendarRange, ClipboardPlus, FileText, LayoutGrid, ListPlus, Pause, Play, Printer, RotateCcw, Target, UserRound, X } from "lucide-react";
+import { BarChart3, CalendarRange, ClipboardPlus, FileText, Gauge, Languages, LayoutGrid, ListPlus, Pause, Play, Printer, RotateCcw, Target, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
-import { todayISO } from "@/lib/dates";
+import { TOUR, ensureTourData, type Stage } from "@/lib/tour";
 
-export const TOUR_STEPS = [
-  { icon: LayoutGrid, path: "/", target: "status-legend", title: "Your caseload and status labels", body: "Every student is a card. Each goal shows a status in words and an icon: On track, Needs more data, Below expected, or Goal met. Pick the reporting period here — statuses use it." },
-  { icon: UserRound, path: "/", target: "student-s1", title: "Open student JM", body: "Students are shown by initials only. Click a card to open the student's profile." },
-  { icon: Target, path: "/goal/s1g1", target: "objective-cards", title: "A goal and its objectives", body: "Each goal has short-term objectives. Each objective card shows its own status and a mini graph. The goal's overall status is at the top." },
-  { icon: ListPlus, path: "/goal/s1g1", target: "add-objective", title: "Add an objective", body: "Click “+ Add objective” to add a step: description, measurement type, unit, baseline and target." },
-  { icon: ClipboardPlus, path: "/goal/s1g1", target: "add-evidence-s1g1o1", title: "Add evidence to an objective", body: "Click “Add evidence”. The fields match the measurement: a count asks for a number of the unit; percentage asks for correct and total; frequency asks for times and minutes; duration asks for minutes. Every entry also has a description and where it's stored (a link or a note)." },
-  { icon: BarChart3, path: "/goal/s1g1", target: "table-s1g1o1", title: "The new entry appears", body: "We added a sample result for you. It shows in the table and on the graph right away, and the status updates. (Tour data is removed when the tour ends.)", demo: true },
-  { icon: Printer, path: "/goal/s1g1", target: "tracker-s1g1o1", title: "Printable tracker", body: "Need paper? “Print tracker” opens a black-and-white data sheet for this objective." },
-  { icon: CalendarRange, path: "/settings", target: "periods", title: "Set reporting periods", body: "In Settings, create, rename or delete reporting periods like “Trimester 1”. Reports and statuses use them." },
-  { icon: FileText, path: "/goal/s1g1", target: "generate-statement", title: "Generate a progress statement", body: "Click “Generate progress statement”. Text is filled in from your data — edit it, add teacher comments, then Save or Print / Save as PDF." },
+export interface TourStep {
+  icon: typeof LayoutGrid;
+  path: string;
+  /** data-tour attribute of the element to highlight */
+  target: string;
+  title: string;
+  body: string;
+  /** Sample-student data this step needs (added when the step opens) */
+  stage?: Stage;
+}
+
+const T = TOUR;
+/** One sample student, end to end, on the real pages. */
+export const TOUR_STEPS: TourStep[] = [
+  { icon: LayoutGrid, path: "/", target: "status-legend", title: "Your caseload at a glance", body: "Pick the reporting period here; statuses use it. “At a glance” counts goals by status: On track, Slightly below, Critically below, Needs more data and Goal met. In this tour we'll follow one sample student, TS, from start to finish." },
+  { icon: UserPlus, path: "/", target: "add-student", title: "1. Add a student", body: "Click “Add student”. Students are identified by two-letter initials only — never a name. Click Next and we'll add sample student TS for you." },
+  { icon: Target, path: `/student/${T.student}`, target: "add-goal", stage: "student", title: "2. Add a goal", body: "TS's profile is ready. Click “Add goal”, copy the annual goal from the IEP, and fill in its first objective: what is measured, the unit, the baseline and the target. Click Next and we'll add a reading goal." },
+  { icon: ListPlus, path: `/student/${T.student}`, target: `add-objective-${T.goal}`, stage: "goal", title: "3. Add objectives", body: "A goal can have several objectives (short-term steps). Use “Add objective” on the goal for each one. We've added a second objective for TS: answering questions about a passage." },
+  { icon: ClipboardPlus, path: `/goal/${T.goal}`, target: `add-evidence-${T.o1}`, stage: "objective", title: "4. Add evidence", body: "Open an objective and click “Add evidence”. The fields match what is measured — words per minute here; “correct out of trials” asks for both numbers and works out the percent. Each entry has a date, a description and where the work is stored. Click Next and we'll add three results." },
+  { icon: BarChart3, path: `/goal/${T.goal}`, target: `table-${T.o1}`, stage: "evidence", title: "The results appear right away", body: "New evidence shows in the table and on the graph immediately, and the objective's status updates. The ⓘ next to a status explains the numbers behind it." },
+  { icon: Gauge, path: "/", target: "status-legend", stage: "evidence", title: "5. See the status update in At a glance", body: "Back on the caseload, “At a glance” already includes TS: with three good results for each objective, TS's reading goal counts as On track. Nothing needs refreshing." },
+  { icon: Printer, path: `/goal/${T.goal}`, target: `tracker-${T.o1}`, stage: "evidence", title: "Printable tracker", body: "Prefer paper? “Print tracker” on each objective opens a black-and-white data sheet with columns that match the measurement. Fill it in by hand and enter the results later." },
+  { icon: FileText, path: `/goal/${T.goal}`, target: "generate-statement", stage: "evidence", title: "6. Generate a progress statement", body: "“Generate progress statement” writes a statement from the data — for families by default, or a teacher version. You can edit it before saving. Click Next to open TS's progress report." },
+  { icon: FileText, path: `/report/${T.report}`, target: "report-doc", stage: "report", title: "The progress report", body: "Everything a standard IEP progress report needs: student, school year and period, each goal with its measurement, baseline, target and current performance, a progress rating, the statement, and notes / next steps. It opens as it will print; click Edit to change ratings, statements or notes." },
+  { icon: Languages, path: `/report/${T.report}`, target: "report-settings", stage: "report", title: "Language, wording and period", body: "Switch the report between English and Spanish, choose family or teacher wording, and pick the reporting period. Spanish text is generated from templates and marked for review by a qualified translator." },
+  { icon: Printer, path: `/report/${T.report}`, target: "print-report", stage: "report", title: "7. Print the progress report", body: "“Print progress report” prints a clean page without menus or buttons, each goal on its own page. Choose “Save as PDF” in the print window to keep a copy." },
+  { icon: CalendarRange, path: "/settings", target: "periods", title: "Set reporting periods", body: "In Settings, set the name, start date and end date of each reporting period (Quarter 1–4 by default). Statuses and reports use the period marked Current. That's the tour — your own data comes back when you finish." },
 ];
 
 const AUTO_MS = 18000;
@@ -34,10 +51,8 @@ export function Tour() {
 
   useEffect(() => {
     if (!open || !step) return;
+    if (step.stage) ensureTourData(step.stage);
     if (pathname !== step.path) navigate({ to: step.path as "/" });
-    if (step.demo && !useStore.getState().entries.some((e) => e.id === "tour-entry")) {
-      useStore.getState().saveEntry({ id: undefined, objectiveId: "s1g1o1", date: todayISO(), value: 68, source: "Curriculum-based measure", description: "Tour sample: 1-minute timed reading", storedAt: "Paper folder in classroom, Unit 3 binder", notes: "" });
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, i]);
 

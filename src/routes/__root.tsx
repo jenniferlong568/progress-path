@@ -13,7 +13,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { AddDataDialog } from "@/components/AddDataDialog";
 import { Tour } from "@/components/Tour";
 import { UnavailableDialog } from "@/components/Unavailable";
-import { useStore } from "@/lib/store";
+import { upgradeSavedData, useStore } from "@/lib/store";
+import { toast } from "sonner";
 import { ROLE_LABELS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -137,7 +138,9 @@ function RootComponent() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    const upgraded = upgradeSavedData();
     Promise.resolve(useStore.persist.rehydrate()).then(() => {
+      if (upgraded) toast.info(upgraded, { duration: 12000 });
       setHydrated(true);
       const st = useStore.getState();
       // A tour interrupted by a reload restores the teacher's own data first.

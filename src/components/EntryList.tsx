@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/dates";
 import { formatEntryValue, isLink, sortByDate } from "@/lib/stats";
 import type { Entry, Objective } from "@/lib/types";
+import { resultLabel } from "@/lib/measure";
 import { SOURCE_SHAPES, Marker } from "./GoalChart";
 
 export function SourceTag({ source }: { source: Entry["source"] }) {
@@ -32,17 +33,6 @@ export function StoredAt({ value }: { value: string }) {
   );
 }
 
-export function resultHeading(o: Objective) {
-  switch (o.method) {
-    case "percentage": return `Result (${o.unit || "% correct"})`;
-    case "frequency": return `Times observed (${o.unit})`;
-    case "duration": return `Minutes (${o.unit})`;
-    case "rating": return "Rating (1–4)";
-    case "observation": return "Observation";
-    default: return `Number of ${o.unit}`;
-  }
-}
-
 export function EntryTable({ objective, entries, readOnly, id }: { objective: Objective; entries: Entry[]; readOnly?: boolean; id?: string }) {
   const openData = useStore((s) => s.openData);
   const del = useStore((s) => s.deleteEntry);
@@ -55,7 +45,7 @@ export function EntryTable({ objective, entries, readOnly, id }: { objective: Ob
         <thead className="border-b bg-muted/50">
           <tr>
             <th scope="col" className="p-3">Date</th>
-            <th scope="col" className="p-3">{resultHeading(objective)}</th>
+            <th scope="col" className="p-3">{resultLabel(objective)}</th>
             <th scope="col" className="p-3">Evidence source</th>
             <th scope="col" className="p-3">Description of evidence</th>
             <th scope="col" className="p-3">Where it's stored</th>

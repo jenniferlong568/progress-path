@@ -25,13 +25,14 @@ function Settings() {
   const students = useStore((s) => s.students);
   const reset = useStore((s) => s.resetDemo);
   const visible = visibleStudents(students, role);
+  const migrationNote = useStore((s) => s.migrationNote);
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-3xl font-bold">Settings</h1>
       <Periods />
       <section className="rounded-2xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Viewing as</h2>
-        <p className="mt-1 text-muted-foreground">Demo only: see what other educators see. Gen ed teachers and service providers only see students shared with them, and can't edit.</p>
+        <p className="mt-1 text-muted-foreground">Demo only: preview what other educators would see. Gen ed teachers and service providers see only the sample students assigned to them, and can't edit.</p>
         <fieldset className="mt-4 space-y-2">
           <legend className="sr-only">Role</legend>
           {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
@@ -49,6 +50,7 @@ function Settings() {
       <section className="rounded-2xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Demo data</h2>
         <p className="mt-1 text-muted-foreground">Your changes are saved in this browser only. Resetting brings back the original fictional students.</p>
+        {migrationNote && <p className="mt-3 rounded-lg border bg-muted/40 p-3 text-sm">{migrationNote}</p>}
         <Button variant="outline" className="mt-4" onClick={() => { if (confirm("Reset all demo data? Your changes will be lost.")) { reset(); toast.success("Demo data reset"); } }}>
           Reset demo data
         </Button>
@@ -78,7 +80,7 @@ function Periods() {
   return (
     <section className="rounded-2xl border bg-card p-6" data-tour="periods" aria-labelledby="periods-h">
       <h2 id="periods-h" className="text-xl font-semibold">Reporting periods</h2>
-      <p className="mt-1 text-muted-foreground">Statuses and reports use these dates. The current period is used on the caseload and goal pages.</p>
+      <p className="mt-1 text-muted-foreground">Choose the name, start date and end date of each period (default: Quarter 1–4). Statuses and reports use the period marked Current. These settings are saved for your class in this browser.</p>
       <ul className="mt-4 space-y-3">
         {periods.map((p) => (
           <li key={p.id} className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_10rem_10rem_auto]">
