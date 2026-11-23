@@ -54,7 +54,14 @@ const es: Strings = {
   lang: "es",
   translationNote: "Texto generado automáticamente en español a partir de plantillas. Recomendamos que un traductor calificado lo revise antes de compartirlo.",
   fallbackNote: "Algunas descripciones aparecen en inglés porque todavía no se agregó una versión en español.",
-  periodName: (name) => name.replace(/^Quarter (\d+)$/i, "Período $1"),
+  periodName: (name) => (name === "Custom period" ? "Período personalizado" : name.replace(/^Quarter (\d+)$/i, "Período $1")),
+  personName: (name) =>
+    name.replace(/^(Mrs|Ms|Miss)\.?\s+/i, "Sra. ").replace(/^Mr\.?\s+/i, "Sr. ").replace(/^Mx\.?\s+/i, ""),
+  spanishFields: {
+    goal: "Texto en español para esta meta (se guarda en la meta)",
+    objective: "Texto en español para este objetivo (se guarda en el objetivo)",
+    unit: "Unidad en español",
+  },
   ratings,
   statuses,
   trends,

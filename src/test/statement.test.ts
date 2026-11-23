@@ -77,3 +77,23 @@ describe("Spanish", async () => {
     expect(es.area("Math")).toBe("Matemáticas");
   });
 });
+
+describe("Spanish names and periods", async () => {
+  const { default: es } = await import("@/i18n/es");
+  it("translates titles and the custom period name", () => {
+    expect(es.personName("Ms. Rivera")).toBe("Sra. Rivera");
+    expect(es.personName("Mr Lee")).toBe("Sr. Lee");
+    expect(es.personName("Dr. Kim")).toBe("Dr. Kim");
+    expect(es.periodName("Custom period")).toBe("Período personalizado");
+    expect(es.periodName("Quarter 2")).toBe("Período 2");
+  });
+});
+
+describe("saved Spanish statements", async () => {
+  const { withSpanishWording } = await import("@/lib/reports");
+  it("swaps English objective wording and units for the Spanish ones, keeping other edits", () => {
+    const o = { ...wpm, familyLanguage: "Reading about 70 words in a minute.", familyLanguageEs: "Leer unas 70 palabras en un minuto.", unitEs: "palabras correctas por minuto" };
+    const saved = "Reading about 70 words in a minute: Se evaluó a JM 4 veces. El resultado fue 69 words correct per minute. ¡Muy bien!";
+    expect(withSpanishWording(saved, [o], "family")).toBe("Leer unas 70 palabras en un minuto: Se evaluó a JM 4 veces. El resultado fue 69 palabras correctas por minuto. ¡Muy bien!");
+  });
+});

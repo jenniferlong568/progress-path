@@ -47,6 +47,10 @@ const en = {
   fallbackNote: "",
   /** Reporting period names as the teacher wrote them. */
   periodName: (name: string) => name,
+  /** A person's name with any title (Ms., Mr.) in this language. */
+  personName: (name: string) => name,
+  /** Labels for typing Spanish wording on the Spanish report (unused in English). */
+  spanishFields: { goal: "", objective: "", unit: "" },
   ratings: {
     met: "Goal met",
     sufficient: "Making sufficient progress to meet the goal by the end of the IEP",

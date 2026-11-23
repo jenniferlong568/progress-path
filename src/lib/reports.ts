@@ -3,6 +3,7 @@ import { uid } from "./store";
 import { todayISO } from "./dates";
 import { goalView } from "./stats";
 import { goalStatement, type Version } from "./statement";
+import es from "@/i18n/es";
 
 /** A new draft report with no text yet; the report page fills it in from data. */
 export function newReport(studentId: string, goalIds: string[], period: ReportingPeriod): Report {
@@ -43,4 +44,25 @@ export function withStatement(existing: Report | undefined, student: Student, da
   const r = { ...base, goalIds: base.goalIds.includes(goalId) ? base.goalIds : [...base.goalIds, goalId] };
   const sections = fillSections(r, student, data, period.name, version).map((s) => (s.goalId === goalId ? { ...s, summary, version } : s));
   return { ...r, sections, updatedAt: todayISO() };
+}
+
+const noPeriod = (t: string) => t.replace(/\.\s*$/, "");
+
+/**
+ * A saved Spanish statement can still contain English objective wording or units, written before
+ * the Spanish versions were added. Swap them for the Spanish ones, keeping the teacher's other edits.
+ */
+export function withSpanishWording(text: string, objectives: Objective[], version: Version): string {
+  const swaps: [string, string][] = [];
+  for (const o of objectives) {
+    if (o.familyLanguageEs) {
+      const spanish = noPeriod(es.objectiveName(o, version));
+      for (const english of [o.familyLanguage, o.description]) if (english) swaps.push([noPeriod(english), spanish]);
+    }
+    const unit = es.unitOf(o);
+    if (unit !== o.unit) swaps.push([o.unit, unit]);
+  }
+  // Longest first, so an objective's wording is swapped before a unit inside it.
+  swaps.sort((a, b) => b[0].length - a[0].length);
+  return swaps.reduce((t, [from, to]) => (from && from !== to ? t.split(from).join(to) : t), text);
 }

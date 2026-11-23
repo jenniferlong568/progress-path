@@ -100,8 +100,11 @@ export function GoalChart({
   const data = sortByDate(entries)
     .map((e) => ({ date: e.date, label: fmtShort(e.date), value: e.value, source: e.source }));
   const usedSources = SOURCES.filter((s) => data.some((d) => d.source === s));
-  const domain: [number, number] | undefined =
-    isPercent(goal.method) ? [0, 100] : goal.method === "rubric" ? [0, 4] : undefined;
+  // Keep the baseline and target lines in view, not just the results.
+  const values = [...data.map((d) => d.value), goal.baseline, goal.target];
+  const lo = Math.min(...values), hi = Math.max(...values), pad = Math.max(1, (hi - lo) * 0.08);
+  const domain: [number, number] =
+    isPercent(goal.method) ? [0, 100] : goal.method === "rubric" ? [0, 4] : [Math.max(0, Math.floor(lo - pad)), Math.ceil(hi + pad)];
   const last = data[data.length - 1];
   const label = `Line graph of ${data.length} results for objective: ${goal.description} Baseline ${formatNumber(goal, goal.baseline)}, target ${formatNumber(goal, goal.target)}${last ? `, most recent result ${formatNumber(goal, last.value)} on ${fmtShort(last.date)}` : ""}.${tableId ? " The same data is listed in the table below." : ""}`;
 
@@ -121,7 +124,7 @@ export function GoalChart({
             <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="label" tick={{ fill: "var(--color-muted-foreground)", fontSize: 13 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} />
             <YAxis
-              domain={domain ?? ["auto", "auto"]}
+              domain={domain}
               ticks={goal.method === "rubric" ? [1, 2, 3, 4] : undefined}
               tick={{ fill: "var(--color-muted-foreground)", fontSize: 13 }}
               tickLine={false}
