@@ -64,3 +64,23 @@ describe("renamed goal areas", () => {
     expect(st.goals.map((g) => g.area)).toEqual(["Social-emotional skills", "Math"]);
   });
 });
+
+describe("Spanish wording for saved demo data", () => {
+  it("adds the demo's Spanish wording and units, and leaves the teacher's own text alone", async () => {
+    const { useStore } = await import("@/lib/store");
+    const migrate = useStore.persist.getOptions().migrate!;
+    const old = {
+      periods: [],
+      goals: [
+        { id: "g1", studentId: "s1", area: "Reading", description: "", familyLanguage: "Reading smoothly and understanding what was read." },
+        { id: "g2", studentId: "s1", area: "Math", description: "My own goal", familyLanguage: "My own words" },
+      ],
+      objectives: [
+        { id: "o1", goalId: "g2", description: "", method: "frequency", unit: "prompts per 30-minute block", baseline: 8, baselineDate: "", target: 2, targetDate: "", familyLanguage: "Needing fewer reminders from adults." },
+      ],
+    };
+    const st = (await migrate(old, 5)) as { goals: { familyLanguageEs?: string }[]; objectives: { familyLanguageEs?: string; unitEs?: string }[] };
+    expect(st.goals.map((g) => g.familyLanguageEs)).toEqual(["Leer con fluidez y entender lo que lee.", undefined]);
+    expect(st.objectives[0]).toMatchObject({ familyLanguageEs: "Necesitar menos recordatorios de los adultos.", unitEs: "recordatorios por bloque de 30 minutos" });
+  });
+});

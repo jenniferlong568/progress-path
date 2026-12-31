@@ -53,7 +53,7 @@ interface State extends SeedData {
 }
 
 const STORAGE_KEY = "progresspath-v3";
-const STORE_VERSION = 5;
+const STORE_VERSION = 6;
 
 /** Goal areas that were renamed: old name → new name. */
 const RENAMED_AREAS: Record<string, string> = { "Social skills": "Social-emotional skills" };
@@ -83,11 +83,11 @@ export function upgradeSavedData(): string | null {
     const base = fresh();
     const periods = m.periods?.length ? m.periods : base.periods;
     const note = describeMigration(m);
-    const state = withRenamedAreas(withQuarters({
+    const state = withDemoSpanish(withRenamedAreas(withQuarters({
       students: m.students, goals: m.goals, objectives: m.objectives, entries: m.entries, reports: m.reports, periods,
       currentPeriodId: periods.some((p) => p.id === src.currentPeriodId) ? src.currentPeriodId : (periodForDate(periods)?.id ?? ""),
       role: src.role ?? old.role ?? "case_manager", tourDone: !!old.tourDone, tourSnapshot: null as Snapshot | null, migrationNote: note,
-    }));
+    })));
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: STORE_VERSION }));
     return note;
   } catch {
@@ -101,12 +101,33 @@ function fresh() {
   return buildSeed();
 }
 
-/** Saved periods that are still the old built-in trimesters become the default quarters. */
 /** Saved goals in a renamed area move to the new name. */
 function withRenamedAreas<T extends { goals: Goal[] }>(st: T): T {
   return { ...st, goals: st.goals.map((g) => (RENAMED_AREAS[g.area] ? { ...g, area: RENAMED_AREAS[g.area] } : g)) };
 }
 
+/**
+ * Demo goals and objectives saved before the demo had Spanish wording get it now. Matched on the
+ * English family-friendly wording and unit, so the teacher's own text is never changed.
+ */
+function withDemoSpanish<T extends { goals: Goal[]; objectives: Objective[] }>(st: T): T {
+  const demo = buildSeed();
+  const text = new Map<string, string>();
+  const units = new Map<string, string>();
+  for (const x of [...demo.goals, ...demo.objectives]) if (x.familyLanguage && x.familyLanguageEs) text.set(x.familyLanguage, x.familyLanguageEs);
+  for (const o of demo.objectives) if (o.unitEs) units.set(o.unit, o.unitEs);
+  return {
+    ...st,
+    goals: st.goals.map((g) => (!g.familyLanguageEs && g.familyLanguage && text.has(g.familyLanguage) ? { ...g, familyLanguageEs: text.get(g.familyLanguage) } : g)),
+    objectives: st.objectives.map((o) => ({
+      ...o,
+      ...(!o.familyLanguageEs && o.familyLanguage && text.has(o.familyLanguage) ? { familyLanguageEs: text.get(o.familyLanguage) } : {}),
+      ...(!o.unitEs && units.has(o.unit) ? { unitEs: units.get(o.unit) } : {}),
+    })),
+  };
+}
+
+/** Saved periods that are still the old built-in trimesters become the default quarters. */
 function withQuarters<T extends { periods: ReportingPeriod[]; currentPeriodId: string }>(st: T): T {
   if (!isOldTrimesterDefault(st.periods)) return st;
   const periods = defaultPeriods();
@@ -205,7 +226,9 @@ export const useStore = create<State>()(
         let st = persisted as State;
         if (version < 4 && st?.periods) st = withQuarters(st);
         if (version < 5 && st?.goals) st = withRenamedAreas(st);
-        if (st?.tourSnapshot?.goals) st = { ...st, tourSnapshot: withRenamedAreas(st.tourSnapshot) };
+        // v6: demo goals and objectives get their Spanish wording.
+        if (version < 6 && st?.goals && st?.objectives) st = withDemoSpanish(st);
+        if (st?.tourSnapshot?.goals) st = { ...st, tourSnapshot: withDemoSpanish(withRenamedAreas(st.tourSnapshot)) };
         return st;
       },
       skipHydration: true,

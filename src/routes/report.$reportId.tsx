@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleDashed, CircleHelp, Eye, Lock, MinusCircle, Pencil, Printer, RotateCcw, TrendingUp, Trophy, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { parseISO } from "date-fns";
@@ -8,7 +8,7 @@ import { todayISO } from "@/lib/dates";
 import { explainObjective, goalView, inRange, valueIn, type GoalView, type ObjectiveView } from "@/lib/stats";
 import { goalStatement, type Version } from "@/lib/statement";
 import { RATINGS, suggestRating, type Rating } from "@/lib/rating";
-import { fillSections } from "@/lib/reports";
+import { fillSections, withSpanishWording } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 import { UNIT_EDITABLE, type Goal, type Objective, type Report, type ReportSection, type Student } from "@/lib/types";
 import en, { type Strings } from "@/i18n/en";
@@ -112,6 +112,7 @@ function ReportPage() {
   }
 
   function print() {
+    if (missing.length && !confirm(`${missing.length} ${missing.length === 1 ? "piece" : "pieces"} of teacher-written text in this Spanish report ${missing.length === 1 ? "is" : "are"} still in English. Click Cancel, then Edit, to add the Spanish wording right on the report. Print anyway?`)) return;
     update({});
     const title = document.title;
     document.title = `${s.report.title} — ${student!.initials}`;
@@ -193,9 +194,14 @@ function ReportPage() {
 
       {missing.length > 0 && (
         <div className="no-print mb-4 rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm text-warning" role="status">
-          <p className="font-semibold">Some teacher-written text has no Spanish version yet, so it appears in English:</p>
+          <p className="font-semibold">
+            {missing.length} {missing.length === 1 ? "piece" : "pieces"} of teacher-written text {missing.length === 1 ? "has" : "have"} no Spanish version yet, so {missing.length === 1 ? "it appears" : "they appear"} in English.
+          </p>
+          <p className="mt-1">
+            {editing ? "Type the Spanish wording in the highlighted boxes below." : "Click Edit to type the Spanish wording right on the report."} It is saved to the goal, so future reports use it too.
+          </p>
           <ul className="mt-1 list-disc pl-5">
-            {missing.map((m) => <li key={m.key}>{m.label} — <Link to="/goal/$goalId" params={{ goalId: m.goalId }} className="underline">add it on the goal page</Link></li>)}
+            {missing.map((m) => <li key={m.key}>{m.label}</li>)}
           </ul>
         </div>
       )}
@@ -294,9 +300,27 @@ function ReportHeader({ r, student, periodName, s, editing, onChange }: {
         </Item>
         <Item label={s.report.caseManager} htmlFor={editing ? "r-teacher" : undefined}>
           {editing && <Input id="r-teacher" className="no-print h-9" value={teacher} onChange={(e) => onChange({ teacherName: e.target.value })} />}
-          <span className={editing ? "print-only" : ""}>{teacher}</span>
+          <span className={editing ? "print-only" : ""}>{s.personName(teacher)}</span>
         </Item>
       </dl>
+    </div>
+  );
+}
+
+/**
+ * Spanish wording typed straight onto the Spanish report. It is saved to the goal or objective
+ * when the field loses focus, so the statement is only updated once per change.
+ */
+function SpanishField({ id, label, value, placeholder, onCommit }: {
+  id: string; label: string; value: string; placeholder: string; onCommit: (text: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <div className={cn("no-print mt-2 rounded-lg border p-2.5", value ? "border-border" : "border-warning/50 bg-warning-soft/60")}>
+      <label htmlFor={id} className="block text-xs font-semibold">{label}</label>
+      <Input id={id} lang="es" className="mt-1 h-9 bg-card" value={text} placeholder={placeholder}
+        onChange={(e) => setText(e.target.value)} onBlur={() => text.trim() !== value && onCommit(text.trim())} />
     </div>
   );
 }
@@ -307,6 +331,7 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, editin
 }) {
   const g = v.goal;
   const spanish = s.lang === "es";
+  const saveGoal = useStore((st) => st.saveGoal);
   const suggested = suggestRating(v, range);
   const rating: Rating = sec.rating ?? suggested;
   const methods = [...new Set(v.objectives.map((x) => s.methods[x.o.method]))].join(" · ");
@@ -320,6 +345,10 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, editin
         <div className="min-w-0 flex-1">
           <h3 id={`rg-h-${g.id}`} className="text-xl font-bold">{s.report.annualGoal(n, s.area(g.area))}</h3>
           <p className="mt-2 text-lg leading-snug">{goalText}</p>
+          {spanish && editing && (
+            <SpanishField id={`es-g-${g.id}`} label={s.spanishFields.goal} value={g.familyLanguageEs ?? ""} placeholder={g.familyLanguage || g.description}
+              onCommit={(t) => saveGoal({ ...g, familyLanguageEs: t })} />
+          )}
           {!spanish && version === "family" && g.familyLanguage && (
             <p className="mt-1 text-muted-foreground"><span className="font-medium">{s.report.inFamilyWords}:</span> {g.familyLanguage}</p>
           )}
@@ -339,7 +368,10 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, editin
       <div>
         <h4 className="mb-3 font-semibold">{s.report.objectives}</h4>
         <ol className="space-y-3">
-          {v.objectives.map((ov, i) => <ObjectiveRow key={ov.o.id} n={i + 1} ov={ov} range={range} s={s} version={version} />)}
+          {v.objectives.map((ov, i) => (
+            <ObjectiveRow key={ov.o.id} n={i + 1} ov={ov} range={range} s={s} version={version} editing={editing}
+              onRenamed={(from, to) => spanish && text.includes(from) && from !== to && onChange({ summaryEs: text.split(from).join(to) })} />
+          ))}
         </ol>
       </div>
 
@@ -372,7 +404,13 @@ function GoalSection({ n, v, sec, range, student, s, version, periodName, editin
 }
 
 /** One objective: its status and a bar from the starting point to the goal. */
-function ObjectiveRow({ n, ov, range, s, version }: { n: number; ov: ObjectiveView; range: { start: string; end: string }; s: Strings; version: Version }) {
+function ObjectiveRow({ n, ov, range, s, version, editing, onRenamed }: {
+  n: number; ov: ObjectiveView; range: { start: string; end: string }; s: Strings; version: Version; editing: boolean;
+  /** Called after Spanish wording or a unit changes, so the statement can use the new words. */
+  onRenamed: (from: string, to: string) => void;
+}) {
+  const saveObjective = useStore((st) => st.saveObjective);
+  const spanish = s.lang === "es";
   const { o, entries, check } = ov;
   const inP = inRange(entries, range);
   const name = s.objectiveName(o, version).replace(/\.\s*$/, "");
@@ -394,6 +432,24 @@ function ObjectiveRow({ n, ov, range, s, version }: { n: number; ov: ObjectiveVi
         </span>
         <span className="print-only text-sm font-semibold">{s.statuses[check.status]}</span>
       </div>
+      {spanish && editing && (
+        <div className="grid gap-x-3 sm:grid-cols-[2fr_1fr]">
+          <SpanishField id={`es-o-${o.id}`} label={s.spanishFields.objective} value={o.familyLanguageEs ?? ""} placeholder={o.familyLanguage || o.description}
+            onCommit={(t) => {
+              const from = name;
+              saveObjective({ ...o, familyLanguageEs: t });
+              onRenamed(from, s.objectiveName({ ...o, familyLanguageEs: t }, version).replace(/\.\s*$/, ""));
+            }} />
+          {UNIT_EDITABLE[o.method] && (
+            <SpanishField id={`es-u-${o.id}`} label={s.spanishFields.unit} value={o.unitEs ?? ""} placeholder={UNITS_ES[o.unit.toLowerCase()] ?? o.unit}
+              onCommit={(t) => {
+                const from = s.unitOf(o);
+                saveObjective({ ...o, unitEs: t });
+                onRenamed(from, s.unitOf({ ...o, unitEs: t }));
+              }} />
+          )}
+        </div>
+      )}
       {latest == null ? (
         <p className="mt-2 text-sm text-muted-foreground">{s.report.noData}</p>
       ) : (
@@ -424,9 +480,12 @@ type Data = Parameters<typeof fillSections>[2];
 function withSpanish(sections: ReportSection[], r: Report, student: Student, data: Data, periodName: string): ReportSection[] {
   const range = { start: r.start, end: r.end };
   return sections.map((sec) => {
-    if (sec.summaryEs != null) return sec;
     const goal = data.goals.find((g) => g.id === sec.goalId);
     if (!goal) return sec;
+    if (sec.summaryEs != null) {
+      const version = sec.version ?? (r.familyFriendly ? "family" : "teacher");
+      return { ...sec, summaryEs: withSpanishWording(sec.summaryEs, data.objectives.filter((o) => o.goalId === goal.id), version) };
+    }
     const v = goalView(goal, data.objectives, data.entries, range);
     const version = sec.version ?? (r.familyFriendly ? "family" : "teacher");
     return { ...sec, summaryEs: goalStatement(student, v, range, { version, periodName: es.periodName(periodName), rating: sec.rating, strings: es }) };
